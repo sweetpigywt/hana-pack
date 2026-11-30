@@ -28,6 +28,8 @@ zh: {
   learn_start_test:"开始测试 →",
   listen_btn:"🔊 听发音", row_listen_btn:"🔊 整行读一遍",
   mate_kata:"对应片假名：", mate_hira:"对应平假名：", example_label:"例词：",
+  tag_hira:"平假名", tag_kata:"片假名",
+  q_pair_k:"看平假名，选出对应的片假名", q_pair_h:"看片假名，选出对应的平假名",
   q_listen_kana:"听一听，这是哪个假名？", q_listen_word:"听一听，这是哪个词？",
   q_see:"这个假名读什么？", q_read:"这个词读什么？", q_word:"读「{r}」的是哪个词？", q_mean:"这个词是什么意思？",
   q_speaker:"🔊 点我听发音",
@@ -72,6 +74,8 @@ en: {
   learn_start_test:"Start the Test →",
   listen_btn:"🔊 Listen", row_listen_btn:"🔊 Hear the whole row",
   mate_kata:"Katakana: ", mate_hira:"Hiragana: ", example_label:"Example: ",
+  tag_hira:"Hiragana", tag_kata:"Katakana",
+  q_pair_k:"Pick the matching katakana", q_pair_h:"Pick the matching hiragana",
   q_listen_kana:"Listen — which kana is this?", q_listen_word:"Listen — which word is this?",
   q_see:"How do you read this kana?", q_read:"How do you read this word?", q_word:"Which word is read \"{r}\"?", q_mean:"What does this word mean?",
   q_speaker:"🔊 Tap to listen",
@@ -275,6 +279,22 @@ var allKanaH = [], allKanaK = [];
     romajiOf[it.h] = it.r; romajiOf[it.k] = it.r;
   });});
 })();
+function scriptOf(ch){ var c = String(ch).charCodeAt(0); return (c >= 0x30A0 && c <= 0x30FF) ? "k" : "h"; }
+var similarK = [], similarH = [];
+(function buildSimilar(){
+  if(!D.gojuon || !D.gojuon.confusables) return;
+  D.gojuon.confusables.forEach(function(g){
+    var ks = g.chars.filter(function(c){ return scriptOf(c) === "k"; });
+    var hs = g.chars.filter(function(c){ return scriptOf(c) === "h"; });
+    if(ks.length > 1) similarK.push(ks);
+    if(hs.length > 1) similarH.push(hs);
+  });
+})();
+function similarOf(ch){
+  var sets = scriptOf(ch) === "k" ? similarK : similarH, out = [];
+  sets.forEach(function(s){ if(s.indexOf(ch) >= 0) s.forEach(function(c){ if(c !== ch && out.indexOf(c) < 0) out.push(c); }); });
+  return out;
+}
 function kanaItems(rowNames, script){
   var out = [];
   D.gojuon.rows.forEach(function(row){
@@ -290,16 +310,38 @@ function kanaItems(rowNames, script){
 function dakutenItems(){
   var out = [];
   D.gojuon.dakuten.forEach(function(row){ row.items.forEach(function(it){
-    out.push({disp:it.h, romaji:it.r, audio:it.h, group:row.name});
+    out.push({disp:it.h, romaji:it.r, audio:it.h, mate:it.k, group:row.name});
+  });});
+  return out;
+}
+function dakutenItemsK(){
+  var out = [];
+  D.gojuon.dakuten.forEach(function(row){ row.items.forEach(function(it){
+    out.push({disp:it.k, romaji:it.r, audio:it.k, mate:it.h, group:row.name});
   });});
   return out;
 }
 function yoonItems(){
   var out = [];
   D.gojuon.yoon.forEach(function(row){ row.items.forEach(function(it){
-    out.push({disp:it.h, romaji:it.r, audio:it.h, group:"拗音 "+row.base});
+    out.push({disp:it.h, romaji:it.r, audio:it.h, mate:it.k, group:"拗音 "+row.base});
   });});
   return out;
+}
+function yoonItemsK(){
+  var out = [];
+  D.gojuon.yoon.forEach(function(row){ row.items.forEach(function(it){
+    out.push({disp:it.k, romaji:it.r, audio:it.k, mate:it.h, group:"拗音 "+row.base});
+  });});
+  return out;
+}
+function mixedDakutenYoon(){
+  // 第 7 关题池：每个假名随机以平/片形态出现，整体严格各半（58 项 → 29 平 + 29 片）
+  var H = dakutenItems().concat(yoonItems()), K = dakutenItemsK().concat(yoonItemsK());
+  var idx = shuffle(H.map(function(_, i){ return i; }));
+  var kSet = {};
+  idx.slice(0, Math.floor(idx.length / 2)).forEach(function(i){ kSet[i] = 1; });
+  return H.map(function(it, i){ return kSet[i] ? K[i] : it; });
 }
 function confusableItems(){
   var out = [];
@@ -325,7 +367,7 @@ function gojuonLevels(){
     {id:4, title:"ま・や・ら・わ行", sub:"＋ ん", subEn:"＋ ん", items:function(){ return kanaItems(["ま行","や行","ら行","わ行"],"h"); }},
     {id:5, title:"片假名冲刺", titleEn:"Katakana Sprint", sub:"46 音片假名", subEn:"46 katakana", items:function(){ return kanaItems(["あ行","か行","さ行","た行","な行","は行","ま行","や行","ら行","わ行"],"k"); }, sprint:true},
     {id:6, title:"易认错大作战", titleEn:"Look-alike Battle", sub:"双胞胎假名", subEn:"Look-alike kana", confusable:true, items:confusableItems},
-    {id:7, title:"浊音・拗音", titleEn:"Dakuten & Yoon", sub:"浊点与小假名", subEn:"Dakuten & small kana", items:function(){ return dakutenItems().concat(yoonItems()); }, grouped:true},
+    {id:7, title:"浊音・拗音", titleEn:"Dakuten & Yoon", sub:"浊点与小假名", subEn:"Dakuten & small kana", items:function(){ return mixedDakutenYoon(); }, grouped:true},
     {id:8, title:"外来语单词营", titleEn:"Loanword Camp", sub:"30 个片假名词", subEn:"30 katakana words", items:loanItems, words:true},
     {id:9, boss:true, items:function(){
         return allKanaH.concat(allKanaK).concat(dakutenItems(), yoonItems(), loanItems());
@@ -492,6 +534,23 @@ function qSee(item, poolRomaji){
   return {type:"choice", kind:"see", item:item,
     options: opts4(item.romaji, poolRomaji, "r"), answer:item.romaji};
 }
+function qPair(item, levelItems, toKata){
+  // 平片配对题：看平假名选片假名 / 看片假名选平假名。
+  // 干扰项优先形近字（真陷阱，取自易认错组），其次同关其他假名。
+  var promptCh = toKata ? item.disp : item.mate;
+  var answer = toKata ? item.mate : item.disp;
+  var seen = {}, uniq = [];
+  levelItems.forEach(function(x){
+    var c = toKata ? x.mate : x.disp;
+    if(c && c !== answer && !seen[c]){ seen[c] = 1; uniq.push(c); }
+  });
+  var picks = similarOf(answer).filter(function(c){ return uniq.indexOf(c) >= 0; }).slice(0, 2);
+  var rest = shuffle(uniq.filter(function(c){ return picks.indexOf(c) < 0; }));
+  while(picks.length < 3 && rest.length) picks.push(rest.pop());
+  return {type:"choice", kind:"pair", pairTo: toKata ? "k" : "h", item:item, promptCh:promptCh,
+    options: shuffle(picks.concat([answer]).map(function(v){ return {v:v, ok:v===answer}; })),
+    answer: answer};
+}
 function qRead(e, all){ // kanji: 看词选读音 — use the bank's curated confusable distractors
   var ds = (e.distractors || []).filter(function(d){ return d !== e.reading; }).slice(0, 3);
   if(ds.length < 3){ // fallback only if bank data is short: top up from the global pool
@@ -578,10 +637,17 @@ function buildSteps(zone, lv){
     D.gojuon.yoon.forEach(function(row){ steps.push({type:"learn", item:{rowCard:{name:"拗音 "+row.base, items:row.items}}}); });
     var disps = items.map(function(x){return x.disp;}), roms = items.map(function(x){return x.romaji;});
     var qs4 = [];
-    sample(items, 7).forEach(function(it){ qs4.push(qListen(it, disps)); });
+    sample(items, 7).forEach(function(it){
+      // 听音选字：滤掉与答案同音的另一字形（が/ガ 同音同读，避免一道题两个正确答案）
+      var pool = disps.filter(function(c){ return c === it.disp || romajiOf[c] !== it.romaji; });
+      qs4.push(qListen(it, pool));
+    });
     sample(items, 7).forEach(function(it){ qs4.push(qSee(it, roms)); });
     steps = steps.concat(shuffle(qs4));
-    steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
+    // 配对：同一读音只取一个字形，避免 が→ga 与 ガ→ga 同时出现
+    var seenR = {}, mItems = [];
+    shuffle(items).forEach(function(it){ if(!seenR[it.romaji]){ seenR[it.romaji] = 1; mItems.push(it); } });
+    steps.push({type:"match", pairs: sample(mItems, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
     sample(items, 3).forEach(function(it){ steps.push({type:"trace", item:it}); });
     return steps;
   }
@@ -592,6 +658,13 @@ function buildSteps(zone, lv){
   var qs5 = [];
   sample(items, nQ).forEach(function(it){ qs5.push(qListen(it, disps2.length >= 4 ? disps2 : allKanaH.map(function(x){return x.disp;}))); });
   sample(items, nQ).forEach(function(it){ qs5.push(qSee(it, roms2.length >= 4 ? roms2 : allKanaH.map(function(x){return x.romaji;}))); });
+  if(!lv.sprint){
+    // 第 1–4 关每关加 3 道平片配对题（2 道看平选片 + 1 道看片选平）；主体仍考平假名，不打乱先平后片
+    var pItems = sample(items, 3);
+    if(pItems[0]) qs5.push(qPair(pItems[0], items, true));
+    if(pItems[1]) qs5.push(qPair(pItems[1], items, true));
+    if(pItems[2]) qs5.push(qPair(pItems[2], items, false));
+  }
   steps = steps.concat(shuffle(qs5));
   steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
   if(items.length > 6) steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
@@ -738,8 +811,8 @@ function learnCardInner(it){
   if(it.rowCard){
     var r = it.rowCard;
     return '<div class="romaji" style="margin-bottom:6px;">' + esc(r.name || "") + '</div>' +
-      r.items.map(function(x){ return '<div style="display:inline-block; margin:4px 7px;"><div style="font-size:40px; font-weight:700;">' + esc(x.h) + '</div><div style="color:#2E9E7B; font-weight:700;">' + esc(x.r) + '</div></div>'; }).join("") +
-      '<div><button class="spk" data-say="' + esc(r.items.map(function(x){return x.h;}).join("、")) + '">' + esc(gt("row_listen_btn")) + '</button></div>';
+      r.items.map(function(x){ return '<div style="display:inline-block; margin:5px 6px;"><div style="font-size:34px; font-weight:700;">' + esc(x.h) + '<span style="color:var(--faint); font-size:20px; margin:0 4px;">/</span><span style="color:#8A5AA8;">' + esc(x.k) + '</span></div><div style="color:#2E9E7B; font-weight:700;">' + esc(x.r) + '</div></div>'; }).join("") +
+      '<div><button class="spk" data-say="' + esc(r.items.map(function(x){return x.h;}).join("、") + "、" + r.items.map(function(x){return x.k;}).join("、")) + '">' + esc(gt("row_listen_btn")) + '</button></div>';
   }
   if(it.word && it.reading){ // kanji entry
     var e2 = en ? n5En(it) : null;
@@ -754,8 +827,18 @@ function learnCardInner(it){
       '<div class="ex">' + esc(it.cn) + '</div>' +
       '<button class="spk" data-say="' + esc(it.audio) + '">' + esc(gt("listen_btn")) + '</button>';
   }
-  var h = '<div class="big">' + esc(it.disp) + '</div><div class="romaji">' + esc(it.romaji) + '</div>';
-  if(it.mate) h += '<div class="ex" style="color:var(--faint); font-size:14px;">' + esc((curZone === "gojuon" && run && run.lv.id === 5) ? gt("mate_hira") : gt("mate_kata")) + esc(it.mate) + '</div>';
+  var h;
+  if(it.mate){
+    // 平假名 / 片假名同级并列对照（不再是底部灰色小字）
+    var hCh = scriptOf(it.disp) === "h" ? it.disp : it.mate;
+    var kCh = scriptOf(it.disp) === "h" ? it.mate : it.disp;
+    h = '<div class="kana-pair">' +
+      '<div class="kp"><div class="big">' + esc(hCh) + '</div><div class="kp-tag">' + esc(gt("tag_hira")) + '</div></div>' +
+      '<div class="kp"><div class="big">' + esc(kCh) + '</div><div class="kp-tag">' + esc(gt("tag_kata")) + '</div></div>' +
+      '</div><div class="romaji">' + esc(it.romaji) + '</div>';
+  } else {
+    h = '<div class="big">' + esc(it.disp) + '</div><div class="romaji">' + esc(it.romaji) + '</div>';
+  }
   h += '<button class="spk" data-say="' + esc(it.audio) + '">' + esc(gt("listen_btn")) + '</button>';
   if(it.ex) h += '<div class="ex">' + esc(gt("example_label")) + esc(it.ex) + ' <span class="cn">' + esc(glossCn(it.exCn || "")) + '</span> <button class="spk" data-say="' + esc(it.ex) + '">🔊</button></div>';
   return h;
@@ -799,6 +882,7 @@ function choicePrompt(st){
   if(st.kind === "listen") return '<div class="q-tip">' + esc(gt("q_listen_kana")) + '</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">' + esc(gt("q_speaker")) + '</button></div>';
   if(st.kind === "listenword") return '<div class="q-tip">' + esc(gt("q_listen_word")) + '</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">' + esc(gt("q_speaker")) + '</button></div>';
   if(st.kind === "see") return '<div class="q-tip">' + esc(gt("q_see")) + '</div><div class="q-prompt"><div class="qbig">' + esc(it.disp) + '</div></div>';
+  if(st.kind === "pair") return '<div class="q-tip">' + esc(gt(st.pairTo === "k" ? "q_pair_k" : "q_pair_h")) + '</div><div class="q-prompt"><div class="qbig">' + esc(st.promptCh) + '</div></div>';
   if(st.kind === "read") return '<div class="q-tip">' + esc(gt("q_read")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.word) + '</div></div>';
   if(st.kind === "word") return '<div class="q-tip">' + esc(gt("q_word", {r: it.reading})) + '</div><div class="q-prompt"><div class="qread">' + esc(it.reading) + '</div></div>';
   if(st.kind === "mean") return '<div class="q-tip">' + esc(gt("q_mean")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.disp) + '</div><button class="spk" id="q-hint">' + esc(gt("listen_btn")) + '</button></div>';
@@ -811,7 +895,12 @@ function altForm(st){
     var pool = (run.lv.items() || []);
     var disps = pool.map(function(x){ return x.disp; }), roms = pool.map(function(x){ return x.romaji; });
     if(disps.length < 4){ disps = allKanaH.map(function(x){return x.disp;}); roms = allKanaH.map(function(x){return x.romaji;}); }
-    alt = st.kind === "listen" ? qSee(it, roms) : qListen(it, disps);
+    alt = st.kind === "listen" ? qSee(it, roms)
+      : qListen(it, disps.filter(function(c){ return c === it.disp || romajiOf[c] !== it.romaji; }));
+  }
+  else if(st.kind === "pair"){
+    // 配对题回炉：换方向再考一次（看平选片 ↔ 看片选平）
+    alt = qPair(it, (run.lv.items() || []), st.pairTo !== "k");
   }
   else if(st.kind === "read") alt = qWord(it, D.n5);
   else if(st.kind === "word") alt = qRead(it, D.n5);
