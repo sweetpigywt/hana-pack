@@ -140,10 +140,18 @@ h2.sect{font-size:19px; margin:26px 0 10px;}
 .q-prompt .qread{font-size:30px; font-weight:700; color:#2E9E7B;}
 .q-tip{color:var(--sub); font-size:14px; text-align:center; margin-bottom:10px;}
 .opts2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
-.opt2{border:2px solid var(--line); background:#fff; border-radius:14px; padding:15px 6px; font-size:25px; font-weight:700; color:var(--ink); cursor:pointer; text-align:center;}
+.opt2{position:relative; border:2px solid var(--line); background:#fff; border-radius:14px; padding:15px 6px; font-size:25px; font-weight:700; color:var(--ink); cursor:pointer; text-align:center;}
 .opt2.small{font-size:17px;}
 .opt2.right{border-color:var(--mint); background:#EAF7F2; color:#20705A;}
 .opt2.wrong{border-color:var(--sakura); background:#FDE8EC; color:#B04A68;}
+.opt2.right::after{content:"✓"; position:absolute; top:5px; right:10px; font-size:16px; font-weight:700; color:#2E9E7B;}
+.opt2.wrong::after{content:"✗"; position:absolute; top:5px; right:10px; font-size:16px; font-weight:700; color:#C22F52;}
+.opt2.shake{animation:gshake .32s;}
+.play-score{font-weight:700; font-size:13.5px; color:#20705A; background:#EAF7F2; border:1.5px solid #BFE6D8; border-radius:99px; padding:3px 10px; white-space:nowrap;}
+.play-score.pulse{animation:scorepulse .38s ease;}
+@keyframes scorepulse{0%{transform:scale(1);}40%{transform:scale(1.22);}100%{transform:scale(1);}}
+.plus-float{position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:23px; font-weight:700; color:#2E9E7B; text-shadow:0 1px 0 #fff,0 0 7px rgba(255,255,255,.85); pointer-events:none; z-index:6; animation:plusfloat .95s ease-out forwards;}
+@keyframes plusfloat{0%{opacity:0; transform:translate(-50%,8px) scale(.65);}18%{opacity:1; transform:translate(-50%,-3px) scale(1.2);}38%{transform:translate(-50%,-13px) scale(1);}100%{opacity:0; transform:translate(-50%,-54px) scale(1);}}
 .opt2:disabled{cursor:default;}
 .feedback{margin-top:14px; border-radius:14px; padding:13px 15px; font-weight:700; font-size:16px; display:none;}
 .feedback.ok{display:block; background:#EAF7F2; color:#20705A; border:1.5px solid #BFE6D8;}
@@ -406,6 +414,7 @@ h2.sect{font-size:19px; margin:26px 0 10px;}
       <button class="x" id="btn-play-x">✕</button>
       <div class="pbar"><i id="pbar-fill" style="width:0%"></i></div>
       <div id="play-lvname" style="font-weight:700; font-size:13.5px; white-space:nowrap;"></div>
+      <div id="play-score" class="play-score hidden">0</div>
     </div>
     <div id="play-body"></div>
   </div>
@@ -746,8 +755,8 @@ setInterval(updateStatus, 60000);
   if(saved) doLogin(saved, true).then(function(ok){ if(!ok) show("view-home"); });
 })();
 </script>
-<script src="game-data.js?v=20261201b"></script>
-<script src="n5-en.js?v=20261201b"></script>
-<script src="game.js?v=20261201b"></script>
+<script src="game-data.js?v=20261201c"></script>
+<script src="n5-en.js?v=20261201c"></script>
+<script src="game.js?v=20261201c"></script>
 </body>
 </html>

@@ -32,7 +32,7 @@ zh: {
   q_see:"这个假名读什么？", q_read:"这个词读什么？", q_word:"读「{r}」的是哪个词？", q_mean:"这个词是什么意思？",
   q_speaker:"🔊 点我听发音",
   fb_correct:"答对啦！", fb_wrong:"正确答案是「{a}」，记一下，等会儿再考你一次。",
-  fb_timeout:"时间到！正确答案是「{a}」，记一下，等会儿再考你一次。", fb_continue:"继续 →",
+  fb_timeout:"时间到！正确答案是「{a}」，记一下，等会儿再考你一次。", fb_continue:"继续 →", score_pts:"{n} 分",
   match_tip_words:"把单词和意思配成一对（点左边，再点右边）",
   match_tip_kana:"把假名和它的读音配成一对（点左边，再点右边）",
   match_done:"全部配对成功！",
@@ -76,7 +76,7 @@ en: {
   q_see:"How do you read this kana?", q_read:"How do you read this word?", q_word:"Which word is read \"{r}\"?", q_mean:"What does this word mean?",
   q_speaker:"🔊 Tap to listen",
   fb_correct:"Correct!", fb_wrong:"The answer is \"{a}\" — remember it, it'll come back.",
-  fb_timeout:"Time's up! The answer is \"{a}\" — remember it, it'll come back.", fb_continue:"Continue →",
+  fb_timeout:"Time's up! The answer is \"{a}\" — remember it, it'll come back.", fb_continue:"Continue →", score_pts:"{n} pts",
   match_tip_words:"Match each word with its meaning (tap left, then right)",
   match_tip_kana:"Match each kana with its reading (tap left, then right)",
   match_done:"All matched!",
@@ -664,6 +664,24 @@ document.addEventListener("visibilitychange", function(){
 });
 window.QT = QT;
 
+/* ---------------- 实时分数条 + 加分飘字（仅测试模式） ---------------- */
+function syncPlayScore(pulse, val){
+  var chip = $("play-score");
+  if(!chip) return;
+  if(!run || run.mode !== "test"){ chip.classList.add("hidden"); return; }
+  chip.classList.remove("hidden");
+  chip.textContent = gt("score_pts", {n: (typeof val === "number" ? val : run.score)});
+  if(pulse){ chip.classList.remove("pulse"); void chip.offsetWidth; chip.classList.add("pulse"); }
+}
+function spawnPlus(btn, n){
+  if(!btn) return;
+  var s = document.createElement("span");
+  s.className = "plus-float";
+  s.textContent = "+" + n;
+  btn.appendChild(s);
+  setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1000);
+}
+
 /* ---------------- runner ---------------- */
 var run = null;
 function startLevel(zone, lvId, mode){
@@ -676,6 +694,7 @@ function startLevel(zone, lvId, mode){
   run = {zone:zone, lv:lv, mode:mode, steps:steps, idx:0, score:0,
          choiceTotal:0, choiceFirst:0, matchErr:0, requeued:{}, done:false, stepAnswered:false};
   $("play-lvname").textContent = lt(lv).title + (mode === "learn" ? " · " + gt("mode_learn") : "");
+  syncPlayScore(false);
   show("view-play");
   nextStep();
 }
@@ -835,11 +854,17 @@ function renderChoice(st){
       pickedBtn.classList.add("right");
       run.choiceFirst++;
       run.score += st.requeue ? 5 : 10;
+      spawnPlus(pickedBtn, st.requeue ? 5 : 10);
+      syncPlayScore(true);
       SFX.correct();
       fb.className = "feedback ok";
       fb.innerHTML = esc(gt("fb_correct")) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
     } else {
-      if(pickedBtn) pickedBtn.classList.add("wrong");
+      if(pickedBtn){
+        pickedBtn.classList.add("wrong");
+        pickedBtn.classList.add("shake");
+        setTimeout(function(){ pickedBtn.classList.remove("shake"); }, 360);
+      }
       Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(b){
         if(st.options[parseInt(b.getAttribute("data-i"), 10)].ok) b.classList.add("right");
       });
@@ -960,6 +985,7 @@ function finishLevel(){
     if(improved) submitScore();
   }
   if(passed) SFX.fanfare(); else SFX.wrong();
+  if(passed) syncPlayScore(true, levelScore); // 实时分数条最终值 = 结算分（答题分 + 星级/BOSS 奖）
   var body = $("play-body");
   var confetti = "";
   if(passed){
@@ -1010,6 +1036,7 @@ window.startLevel = startLevel;
 
 document.addEventListener("langchange", function(){
   syncScorebar();
+  syncPlayScore(false);
   if(!$("view-gamemap").classList.contains("hidden")){ window.openGameMap(curZone); return; }
   if(!$("view-play").classList.contains("hidden") && run && !run.done){
     $("play-lvname").textContent = lt(run.lv).title + (run.mode === "learn" ? " · " + gt("mode_learn") : "");
