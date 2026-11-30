@@ -214,10 +214,16 @@ function qSee(item, poolRomaji){
   return {type:"choice", kind:"see", item:item,
     options: opts4(item.romaji, poolRomaji, "r"), answer:item.romaji};
 }
-function qRead(e, all){ // kanji: 看词选读音
-  var pool = all.map(function(x){ return x.reading; });
+function qRead(e, all){ // kanji: 看词选读音 — use the bank's curated confusable distractors
+  var ds = (e.distractors || []).filter(function(d){ return d !== e.reading; }).slice(0, 3);
+  if(ds.length < 3){ // fallback only if bank data is short: top up from the global pool
+    var pool = shuffle(all.map(function(x){ return x.reading; })
+      .filter(function(r){ return r !== e.reading && ds.indexOf(r) < 0; }));
+    while(ds.length < 3 && pool.length) ds.push(pool.pop());
+  }
   return {type:"choice", kind:"read", item:e,
-    options: opts4(e.reading, pool, "r"), answer:e.reading};
+    options: shuffle(ds.concat([e.reading]).map(function(v){ return {v:v, ok:v===e.reading}; })),
+    answer:e.reading};
 }
 function qWord(e, all){ // kanji: 看读音选词
   var pool = all.map(function(x){ return x.word; });
