@@ -3,12 +3,167 @@
    阿花日语 · 闯关引擎（五十音 + N5 汉字 Quiz）
    数据：game-data.js (window.GAME_DATA)；音频：audio-kana.js / audio-n5.js
    （window.PACK_AUDIO，text -> data URI，懒加载；缺文件时降级 speechSynthesis）
-   进度：localStorage，与登录密码尾号绑定。
+   英文释义：n5-en.js (window.N5_EN / window.GOJUON_EN)
+   效果音：WebAudio 现场合成（无外部文件）；5 秒答题倒计时（选择题）；
+   双模式：学习（只看学卡）/ 测试（答题计分）；积分 = 各关最佳分之和；
+   排行榜走 Supabase RPC（pack_submit_score / pack_leaderboard），缺失时降级本地显示。
+   进度/积分：localStorage，与登录密码尾号绑定。
    ============================================================ */
 (function(){
 var D = window.GAME_DATA || {gojuon:null, n5:[]};
 
-/* ---------------- audio ---------------- */
+/* ---------------- i18n ---------------- */
+var GI = {
+zh: {
+  zone_gojuon_title:"五十音闯关",
+  zone_gojuon_sub:"跟着路线一关一关打：先「学习」看学卡，再「测试」答题拿分。错题会换个样子再考你一次。",
+  zone_n5_title:"汉字 Quiz 闯关 · N5",
+  zone_n5_sub:"全部 N5 汉字 102 字，和阿花老师的 Quiz 视频同一个出题路子：看词选读音，错题当关重现。",
+  goto_text:"先看图文版第 1 部分",
+  lv_boss:"BOSS 毕业考", lv_n:"第 {n} 关", lv_kanji_sub:"汉字 {a}–{b}",
+  sub_boss:"混合 20 题 · 80% 过关",
+  mode_learn:"学习", mode_test:"测试",
+  learn_tip:"先认识一下，点 🔊 听发音", learn_next:"下一个 →", learn_prev:"← 上一个", learn_done_btn:"看完啦 ✓",
+  learn_done_t:"这一关的内容看完啦", learn_done_d:"随时可以回来再看。准备好了就去测试，答对能拿积分哦。",
+  learn_start_test:"开始测试 →",
+  listen_btn:"🔊 听发音", row_listen_btn:"🔊 整行读一遍",
+  mate_kata:"对应片假名：", mate_hira:"对应平假名：", example_label:"例词：",
+  q_listen_kana:"听一听，这是哪个假名？", q_listen_word:"听一听，这是哪个词？",
+  q_see:"这个假名读什么？", q_read:"这个词读什么？", q_word:"读「{r}」的是哪个词？", q_mean:"这个词是什么意思？",
+  q_speaker:"🔊 点我听发音",
+  fb_correct:"答对啦！", fb_wrong:"正确答案是「{a}」，记一下，等会儿再考你一次。",
+  fb_timeout:"时间到！正确答案是「{a}」，记一下，等会儿再考你一次。", fb_continue:"继续 →",
+  match_tip_words:"把单词和意思配成一对（点左边，再点右边）",
+  match_tip_kana:"把假名和它的读音配成一对（点左边，再点右边）",
+  match_done:"全部配对成功！",
+  trace_tip:"用手指跟着浅色的字描一遍：{d}（{r}）— 笔顺：先横后竖、先左后右",
+  trace_clear:"清除重描", trace_done:"描好了 →",
+  res_gojuon_boss_t:"五十音毕业啦！",
+  res_gojuon_boss_d:"BOSS 考正确率 {p}%，五十音正式通关。下一步去第 2 部分，用汉字读音全集继续闯。",
+  res_n5_boss_t:"N5 汉字全通关！",
+  res_n5_boss_d:"BOSS 考正确率 {p}%，102 个 N5 汉字全部拿下，可以回目录继续学其他部分了。",
+  res_boss_fail_t:"就差一点点",
+  res_boss_fail_d:"BOSS 考正确率 {p}%（需要 80%）。回地图把前面几关再刷一遍，回来一定能过。",
+  res_pass_t:"过关啦！",
+  res_pass_d:"选择题正确率 {p}%{extra}。", res_pass_extra:"，配对错了 {n} 次",
+  res_score:"本关得分 {s} 分（答题 {q} + 星级奖 {b}{boss}）",
+  res_score_boss:" + BOSS 通关奖 {b}",
+  res_new_record:" · 🎉 新纪录！", res_total:"<br>我的总积分：{t} 分",
+  res_not_counted:"<br>未通关，本关得分不计入总积分。",
+  btn_grad_next:"去学第 2 部分 →", btn_map:"回地图", btn_retry:"再打一遍",
+  nick_default:"学员·{last4}", nick_prompt:"给自己起个上榜昵称（最多 12 个字）：",
+  board_loading:"正在加载排行榜…",
+  board_soon:"🏆 排行榜即将开启<br>你的积分已经在本机保存好（当前 {t} 分），排行榜开启后会自动上榜，不用重新打。",
+  board_my:"我的名次：第 {r} 名 · {s} 分",
+  board_not_ranked:"我还没有上榜（本机积分 {t} 分）— 打通更多关卡就能上榜啦。",
+  board_empty:"暂时还没有人上榜，来做第一个吧！"
+},
+en: {
+  zone_gojuon_title:"Kana Challenge",
+  zone_gojuon_sub:"Work your way along the path: Learn the cards first, then take the Test to score points. Missed items come back in a different form.",
+  zone_n5_title:"Kanji Quiz Challenge · N5",
+  zone_n5_sub:"All 102 N5 kanji, in the same style as Hana's Quiz videos: pick the right reading — missed words come back within the level.",
+  goto_text:"Read Part 1 (text version) first",
+  lv_boss:"BOSS Final Exam", lv_n:"Level {n}", lv_kanji_sub:"Kanji {a}–{b}",
+  sub_boss:"20 mixed questions · 80% to pass",
+  mode_learn:"Learn", mode_test:"Test",
+  learn_tip:"Meet it first — tap 🔊 to listen", learn_next:"Next →", learn_prev:"← Prev", learn_done_btn:"Done ✓",
+  learn_done_t:"You've seen all the cards in this level", learn_done_d:"Come back and review any time. When you're ready, take the Test — correct answers earn points.",
+  learn_start_test:"Start the Test →",
+  listen_btn:"🔊 Listen", row_listen_btn:"🔊 Hear the whole row",
+  mate_kata:"Katakana: ", mate_hira:"Hiragana: ", example_label:"Example: ",
+  q_listen_kana:"Listen — which kana is this?", q_listen_word:"Listen — which word is this?",
+  q_see:"How do you read this kana?", q_read:"How do you read this word?", q_word:"Which word is read \"{r}\"?", q_mean:"What does this word mean?",
+  q_speaker:"🔊 Tap to listen",
+  fb_correct:"Correct!", fb_wrong:"The answer is \"{a}\" — remember it, it'll come back.",
+  fb_timeout:"Time's up! The answer is \"{a}\" — remember it, it'll come back.", fb_continue:"Continue →",
+  match_tip_words:"Match each word with its meaning (tap left, then right)",
+  match_tip_kana:"Match each kana with its reading (tap left, then right)",
+  match_done:"All matched!",
+  trace_tip:"Trace the pale character with your finger: {d} ({r}) — stroke order: horizontal before vertical, left before right",
+  trace_clear:"Clear", trace_done:"Done →",
+  res_gojuon_boss_t:"You graduated from Kana!",
+  res_gojuon_boss_d:"BOSS score {p}% — kana officially cleared! Next: head to Part 2 and keep going with the kanji readings.",
+  res_n5_boss_t:"All N5 kanji cleared!",
+  res_n5_boss_d:"BOSS score {p}% — all 102 N5 kanji mastered. Back to the contents to keep learning.",
+  res_boss_fail_t:"So close!",
+  res_boss_fail_d:"BOSS score {p}% (you need 80%). Replay a few earlier levels and come back — you've got this.",
+  res_pass_t:"Level cleared!",
+  res_pass_d:"Quiz accuracy {p}%{extra}.", res_pass_extra:", {n} matching mistakes",
+  res_score:"Level score: {s} pts (quiz {q} + star bonus {b}{boss})",
+  res_score_boss:" + BOSS bonus {b}",
+  res_new_record:" · 🎉 New record!", res_total:"<br>My total: {t} pts",
+  res_not_counted:"<br>Level not cleared — this score doesn't count toward your total.",
+  btn_grad_next:"Go to Part 2 →", btn_map:"Back to map", btn_retry:"Play again",
+  nick_default:"Student·{last4}", nick_prompt:"Pick a leaderboard nickname (up to 12 characters):",
+  board_loading:"Loading the leaderboard…",
+  board_soon:"🏆 The leaderboard is coming soon<br>Your points are saved on this device ({t} pts so far) — they'll be submitted automatically once it opens. No need to replay.",
+  board_my:"My rank: #{r} · {s} pts",
+  board_not_ranked:"I'm not on the board yet ({t} pts on this device) — clear more levels to get ranked.",
+  board_empty:"Nobody is on the board yet — be the first!"
+}};
+if(window.I18N){ for(var _l in GI){ window.I18N[_l] = Object.assign(window.I18N[_l] || {}, GI[_l]); } }
+function LANG(){ return window.getLang ? window.getLang() : "zh"; }
+function gt(key, params){ return window.t ? window.t(key, params) : key; }
+function glossCn(cn){ // Chinese gloss -> English gloss (gojuon side data)
+  if(LANG() === "en" && window.GOJUON_EN && window.GOJUON_EN.gloss && window.GOJUON_EN.gloss[cn]) return window.GOJUON_EN.gloss[cn];
+  return cn;
+}
+function n5En(e){ return (window.N5_EN || {})[e.kanji + "|" + e.word] || null; }
+function cnOf(it){ return glossCn(it.cn); } // loanword meaning, localized
+
+/* ---------------- SFX（WebAudio 合成效果音） ---------------- */
+var SFX = (function(){
+  var ctx = null, muted = false;
+  try{ muted = localStorage.getItem("hana_sfx_muted") === "1"; }catch(e){}
+  function ac(){
+    if(muted) return null;
+    try{
+      if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if(ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }catch(e){ return null; }
+  }
+  function tone(freq, delay, dur, type, vol, glideTo){
+    var c = ac(); if(!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t0);
+    if(glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function syncIcon(){ var b = document.getElementById("btn-mute"); if(b) b.textContent = muted ? "🔇" : "🔊"; }
+  return {
+    correct: function(){ // 明亮上行琶音 + sparkle
+      tone(1318.5, 0, 0.16, "sine", 0.15); tone(1568.0, 0.07, 0.18, "sine", 0.15);
+      tone(2093.0, 0.14, 0.32, "sine", 0.13); tone(2637.0, 0.14, 0.22, "sine", 0.05);
+    },
+    wrong: function(){ // 低沉柔和下行
+      tone(220.0, 0, 0.15, "triangle", 0.11); tone(164.8, 0.09, 0.22, "triangle", 0.09);
+    },
+    timeout: function(){ // 更轻的超时双响
+      tone(659.3, 0, 0.07, "sine", 0.055); tone(523.3, 0.10, 0.10, "sine", 0.045);
+    },
+    pop: function(){ tone(880.0, 0, 0.07, "sine", 0.07); tone(1318.5, 0.03, 0.09, "sine", 0.045); },
+    miss: function(){ tone(196.0, 0, 0.09, "triangle", 0.045); },
+    fanfare: function(){ // 通关小号花 + sparkle 收尾
+      var seq = [523.25, 659.25, 783.99, 1046.5];
+      seq.forEach(function(f, i){ tone(f, i * 0.09, 0.24, "triangle", 0.13); });
+      tone(1318.5, 0.38, 0.30, "sine", 0.10); tone(1568.0, 0.44, 0.38, "sine", 0.08); tone(2093.0, 0.44, 0.30, "sine", 0.04);
+    },
+    toggle: function(){ muted = !muted; try{ localStorage.setItem("hana_sfx_muted", muted ? "1" : "0"); }catch(e){} syncIcon(); if(!muted) SFX.pop(); },
+    isMuted: function(){ return muted; },
+    syncIcon: syncIcon
+  };
+})();
+window.SFX = SFX;
+
+/* ---------------- pronunciation audio ---------------- */
 var curAudio = null, packLoaded = {};
 function ensurePack(zone){
   if(packLoaded[zone]) return;
@@ -42,7 +197,7 @@ function playJP(text){
 }
 window.playJP = playJP;
 
-/* ---------------- progress ---------------- */
+/* ---------------- progress（星数） ---------------- */
 function progKey(){ return "hana_game_v1_" + (window.PACK_LAST4 || "anon"); }
 function loadProg(){ try{ return JSON.parse(localStorage.getItem(progKey())) || {}; }catch(e){ return {}; } }
 function saveProg(p){ try{ localStorage.setItem(progKey(), JSON.stringify(p)); }catch(e){} }
@@ -51,6 +206,37 @@ function setStars(zone, lv, stars){
   var p = loadProg(); if(!p[zone]) p[zone] = {};
   if(!p[zone][lv] || p[zone][lv] < stars) p[zone][lv] = stars;
   saveProg(p);
+}
+
+/* ---------------- score（积分：各关最佳分之和） ---------------- */
+function scoreKey(){ return "hana_score_v1_" + (window.PACK_LAST4 || "anon"); }
+function loadScore(){ try{ return JSON.parse(localStorage.getItem(scoreKey())) || {}; }catch(e){ return {}; } }
+function saveScore(s){ try{ localStorage.setItem(scoreKey(), JSON.stringify(s)); }catch(e){} }
+function totalScore(){
+  var s = loadScore(), tot = 0, lv = s.levels || {};
+  for(var k in lv) tot += lv[k];
+  return tot;
+}
+function recordBest(zone, lvId, sc){
+  var s = loadScore(); if(!s.levels) s.levels = {};
+  var key = zone + ":" + lvId;
+  if(sc > (s.levels[key] || 0)){ s.levels[key] = sc; saveScore(s); return true; }
+  return false;
+}
+function myNickname(){
+  var s = loadScore();
+  if(s.nickname) return s.nickname;
+  return gt("nick_default", {last4: window.PACK_LAST4 || "----"});
+}
+function syncScorebar(){
+  var n = document.getElementById("score-nick"), tt = document.getElementById("score-total");
+  if(n) n.textContent = myNickname();
+  if(tt) tt.textContent = totalScore();
+}
+function submitScore(){
+  if(!window.PACK_RPC || !window.PACK_CODE || !window.PACK_CODE()) return Promise.resolve(null);
+  return window.PACK_RPC("pack_submit_score", {p_code: window.PACK_CODE(), p_nickname: myNickname(), p_score: totalScore()})
+    .catch(function(){ return null; });
 }
 
 /* ---------------- helpers ---------------- */
@@ -126,15 +312,15 @@ function loanItems(){
 /* ---------------- level definitions ---------------- */
 function gojuonLevels(){
   return [
-    {id:1, title:"あ行・か行", sub:"入门关", items:function(){ return kanaItems(["あ行","か行"],"h"); }},
+    {id:1, title:"あ行・か行", sub:"入门关", subEn:"Starter level", items:function(){ return kanaItems(["あ行","か行"],"h"); }},
     {id:2, title:"さ行・た行", sub:"", items:function(){ return kanaItems(["さ行","た行"],"h"); }},
     {id:3, title:"な行・は行", sub:"", items:function(){ return kanaItems(["な行","は行"],"h"); }},
-    {id:4, title:"ま・や・ら・わ行", sub:"＋ ん", items:function(){ return kanaItems(["ま行","や行","ら行","わ行"],"h"); }},
-    {id:5, title:"片假名冲刺", sub:"46 音片假名", items:function(){ return kanaItems(["あ行","か行","さ行","た行","な行","は行","ま行","や行","ら行","わ行"],"k"); }, sprint:true},
-    {id:6, title:"易认错大作战", sub:"双胞胎假名", confusable:true, items:confusableItems},
-    {id:7, title:"浊音・拗音", sub:"浊点与小假名", items:function(){ return dakutenItems().concat(yoonItems()); }, grouped:true},
-    {id:8, title:"外来语单词营", sub:"30 个片假名词", items:loanItems, words:true},
-    {id:9, title:"BOSS 毕业考", sub:"混合 20 题 · 80% 过关", boss:true, items:function(){
+    {id:4, title:"ま・や・ら・わ行", sub:"＋ ん", subEn:"＋ ん", items:function(){ return kanaItems(["ま行","や行","ら行","わ行"],"h"); }},
+    {id:5, title:"片假名冲刺", titleEn:"Katakana Sprint", sub:"46 音片假名", subEn:"46 katakana", items:function(){ return kanaItems(["あ行","か行","さ行","た行","な行","は行","ま行","や行","ら行","わ行"],"k"); }, sprint:true},
+    {id:6, title:"易认错大作战", titleEn:"Look-alike Battle", sub:"双胞胎假名", subEn:"Look-alike kana", confusable:true, items:confusableItems},
+    {id:7, title:"浊音・拗音", titleEn:"Dakuten & Yoon", sub:"浊点与小假名", subEn:"Dakuten & small kana", items:function(){ return dakutenItems().concat(yoonItems()); }, grouped:true},
+    {id:8, title:"外来语单词营", titleEn:"Loanword Camp", sub:"30 个片假名词", subEn:"30 katakana words", items:loanItems, words:true},
+    {id:9, boss:true, items:function(){
         return allKanaH.concat(allKanaK).concat(dakutenItems(), yoonItems(), loanItems());
       }}
   ];
@@ -143,31 +329,39 @@ function n5Levels(){
   var lv = [], n = Math.ceil(D.n5.length / 10);
   for(var i=0;i<n;i++){
     (function(idx){
-      lv.push({id:idx+1, title:"第 "+(idx+1)+" 关", sub:"汉字 "+(idx*10+1)+"–"+Math.min(idx*10+10, D.n5.length),
+      lv.push({id:idx+1, n5n:idx+1, a:idx*10+1, b:Math.min(idx*10+10, D.n5.length),
         kanji:true, items:function(){ return D.n5.slice(idx*10, idx*10+10); }});
     })(i);
   }
-  lv.push({id:n+1, title:"BOSS 毕业考", sub:"混合 20 题 · 80% 过关", boss:true, kanji:true,
-    items:function(){ return D.n5; }});
+  lv.push({id:n+1, boss:true, kanji:true, items:function(){ return D.n5; }});
   return lv;
 }
 function levelsOf(zone){ return zone === "n5" ? n5Levels() : gojuonLevels(); }
-var ZONE_META = {
-  gojuon: {title:"五十音闯关", sub:"跟着路线一关一关打：学卡 → 听音选字 → 配对 → 描红，错题会换个样子再考你一次。"},
-  n5: {title:"汉字 Quiz 闯关 · N5", sub:"全部 N5 汉字 102 字，和阿花老师的 Quiz 视频同一个出题路子：看词选读音，错题当关重现。"}
-};
+function lt(lv){
+  if(lv.n5n) return {title: gt("lv_n", {n: lv.n5n}), sub: gt("lv_kanji_sub", {a: lv.a, b: lv.b})};
+  if(lv.boss) return {title: gt("lv_boss"), sub: gt("sub_boss")};
+  var en = LANG() === "en";
+  return {title: en && lv.titleEn ? lv.titleEn : lv.title,
+          sub: en && lv.subEn ? lv.subEn : (lv.sub || "")};
+}
+function zoneMeta(zone){
+  return zone === "n5"
+    ? {title: gt("zone_n5_title"), sub: gt("zone_n5_sub")}
+    : {title: gt("zone_gojuon_title"), sub: gt("zone_gojuon_sub")};
+}
 
 /* ---------------- map ---------------- */
 var curZone = "gojuon";
 window.openGameMap = function(zone){
   curZone = zone;
   ensurePack(zone);
-  var meta = ZONE_META[zone];
+  var meta = zoneMeta(zone);
   $("gmap-title").textContent = meta.title;
   $("gmap-sub").textContent = meta.sub;
+  syncScorebar();
   var extra = $("gmap-extra");
   if(zone === "gojuon"){
-    extra.innerHTML = '<button class="btn ghost big" id="btn-goto-text">先看图文版第 1 部分</button>';
+    extra.innerHTML = '<button class="btn ghost big" id="btn-goto-text">' + esc(gt("goto_text")) + '</button>';
     $("btn-goto-text").addEventListener("click", function(){ openChapter("gojuon"); });
   } else extra.innerHTML = "";
   renderPath(zone);
@@ -175,9 +369,9 @@ window.openGameMap = function(zone){
 };
 function renderPath(zone){
   var levels = levelsOf(zone), prog = zoneProg(zone);
-  var H = levels.length * 118 + 30;
+  var H = levels.length * 142 + 44;
   var xs = [50, 26, 68, 38, 62, 28, 55, 34, 66, 44, 58, 30];
-  var pts = levels.map(function(lv, i){ return {x: xs[i % xs.length], y: 66 + i * 118}; });
+  var pts = levels.map(function(lv, i){ return {x: xs[i % xs.length], y: 80 + i * 142}; });
   var path = "M " + pts.map(function(p){ return p.x*4.3 + " " + p.y; }).join(" L ");
   var html = '<svg viewBox="0 0 430 ' + H + '" preserveAspectRatio="none"><path d="' + path +
     '" fill="none" stroke="#F6CDD8" stroke-width="7" stroke-dasharray="1 14" stroke-linecap="round"/></svg>';
@@ -185,19 +379,75 @@ function renderPath(zone){
     var stars = prog[lv.id] || 0;
     var unlocked = i === 0 || (prog[levels[i-1].id] || 0) > 0;
     var cls = stars ? "done" : (unlocked ? "open" : "locked");
+    var L = lt(lv);
     html += '<div class="gnode ' + cls + '" style="left:' + pts[i].x + '%; top:' + pts[i].y + 'px;">' +
       '<div class="ball' + (lv.boss ? " boss" : "") + '" data-lv="' + lv.id + '">' + (lv.boss ? "BOSS" : lv.id) + '</div>' +
       '<div class="stars">' + (stars ? starsStr(stars) : "") + '</div>' +
-      '<div class="lb">' + esc(lv.title) + (lv.sub ? '<br><span style="color:var(--faint); font-weight:400;">' + esc(lv.sub) + '</span>' : "") + '</div></div>';
+      '<div class="lb">' + esc(L.title) + (L.sub ? '<br><span style="color:var(--faint); font-weight:400;">' + esc(L.sub) + '</span>' : "") + '</div>';
+    if(unlocked){
+      html += '<div class="modes">' +
+        (lv.boss ? "" : '<button class="modebtn" data-mode="learn" data-lv="' + lv.id + '">' + esc(gt("mode_learn")) + '</button>') +
+        '<button class="modebtn test" data-mode="test" data-lv="' + lv.id + '">' + esc(gt("mode_test")) + '</button></div>';
+    }
+    html += '</div>';
   });
   var box = $("gpath");
   box.style.height = H + "px";
   box.innerHTML = html;
   Array.prototype.forEach.call(box.querySelectorAll(".gnode.open .ball, .gnode.done .ball"), function(el){
-    el.addEventListener("click", function(){ startLevel(zone, parseInt(el.getAttribute("data-lv"), 10)); });
+    el.addEventListener("click", function(){ startLevel(zone, parseInt(el.getAttribute("data-lv"), 10), "test"); });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".modebtn"), function(el){
+    el.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      startLevel(zone, parseInt(el.getAttribute("data-lv"), 10), el.getAttribute("data-mode"));
+    });
   });
 }
 $("btn-gmap-back").addEventListener("click", function(){ show("view-catalog"); });
+
+/* ---------------- leaderboard ---------------- */
+window.openBoard = function(){
+  show("view-board");
+  var body = $("board-body");
+  body.innerHTML = '<div class="board-note">' + esc(gt("board_loading")) + '</div>';
+  var code = window.PACK_CODE && window.PACK_CODE();
+  if(!code || !window.PACK_RPC){ renderBoardLocal(); return; }
+  submitScore().then(function(r1){
+    if(!r1 || !r1.ok){ renderBoardLocal(); return; }
+    window.PACK_RPC("pack_leaderboard", {p_code: code}).then(function(r2){
+      if(!r2 || !r2.ok || !r2.top){ renderBoardLocal(); return; }
+      renderBoard(r2);
+    }).catch(function(){ renderBoardLocal(); });
+  });
+};
+function renderBoardLocal(){
+  $("board-body").innerHTML = '<div class="board-note">' + gt("board_soon", {t: totalScore()}) + '</div>';
+}
+function renderBoard(r){
+  var rows = r.top || [], me = r.me || null;
+  var html = "";
+  if(me && me.rank){
+    html += '<div class="brow me"><div class="rk">' + me.rank + '</div><div class="nm">' + esc(me.nickname || myNickname()) + '</div><div class="sc">' + me.score + '</div></div>';
+  } else {
+    html += '<div class="board-note">' + gt("board_not_ranked", {t: totalScore()}) + '</div>';
+  }
+  rows.forEach(function(row){
+    html += '<div class="brow' + (row.mine ? " me" : "") + '"><div class="rk">' + row.rank + '</div><div class="nm">' + esc(row.nickname) + '</div><div class="sc">' + row.score + '</div></div>';
+  });
+  if(!rows.length) html += '<div class="board-note">' + esc(gt("board_empty")) + '</div>';
+  $("board-body").innerHTML = html;
+}
+function editNickname(){
+  var s = loadScore();
+  var v = window.prompt(gt("nick_prompt"), s.nickname || myNickname());
+  if(v === null) return;
+  v = String(v).trim().slice(0, 12);
+  s.nickname = v;
+  saveScore(s);
+  syncScorebar();
+  submitScore();
+}
 
 /* ---------------- step builders ---------------- */
 function opts4(correct, pool, key){
@@ -230,13 +480,19 @@ function qWord(e, all){ // kanji: 看读音选词
   return {type:"choice", kind:"word", item:e,
     options: opts4(e.word, pool, "w"), answer:e.word};
 }
-function qMean(item, poolCn){ // loanword: 看词选中文
+function qMean(item, poolCn){ // loanword: 看词选意思（当前语言）
   return {type:"choice", kind:"mean", item:item,
     options: opts4(item.cn, poolCn, "cn"), answer:item.cn};
 }
 function qListenWord(item, poolDisp){ // loanword: 听音选词
   return {type:"choice", kind:"listenword", item:item,
     options: opts4(item.disp, poolDisp, "disp"), answer:item.disp};
+}
+function locWordItems(items){ // attach localized meaning to loanword items for this run
+  return items.map(function(it){
+    if(it.isWord){ var c = Object.assign({}, it); c.cn = cnOf(it); return c; }
+    return it;
+  });
 }
 
 function buildSteps(zone, lv){
@@ -248,7 +504,7 @@ function buildSteps(zone, lv){
       picked.forEach(function(e, i){ steps.push(i % 3 === 2 ? qWord(e, pool) : qRead(e, pool)); });
     } else {
       var kanaPool = pool.filter(function(x){ return !x.isWord; });
-      var wordPool = pool.filter(function(x){ return x.isWord; });
+      var wordPool = locWordItems(pool.filter(function(x){ return x.isWord; }));
       picked = sample(kanaPool, 16).concat(sample(wordPool, 4));
       shuffle(picked).forEach(function(it){
         if(it.isWord) steps.push(Math.random() < 0.5 ? qMean(it, wordPool.map(function(w){return w.cn;})) : qListenWord(it, wordPool.map(function(w){return w.disp;})));
@@ -267,13 +523,14 @@ function buildSteps(zone, lv){
     return steps.concat(shuffle(qs));
   }
   if(lv.words){
-    items.forEach(function(it){ steps.push({type:"learn", item:it}); });
-    var qs2 = [], disps = items.map(function(x){return x.disp;}), cns = items.map(function(x){return x.cn;});
-    sample(items, 8).forEach(function(it){ qs2.push(qListenWord(it, disps)); });
-    sample(items, 8).forEach(function(it){ qs2.push(qMean(it, cns)); });
+    var witems = locWordItems(items);
+    witems.forEach(function(it){ steps.push({type:"learn", item:it}); });
+    var qs2 = [], disps = witems.map(function(x){return x.disp;}), cns = witems.map(function(x){return x.cn;});
+    sample(witems, 8).forEach(function(it){ qs2.push(qListenWord(it, disps)); });
+    sample(witems, 8).forEach(function(it){ qs2.push(qMean(it, cns)); });
     steps = steps.concat(shuffle(qs2));
-    steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.cn, audio:it.audio, small:true}; })});
-    steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.cn, audio:it.audio, small:true}; })});
+    steps.push({type:"match", pairs: sample(witems, 5).map(function(it){ return {l:it.disp, r:it.cn, audio:it.audio, small:true}; })});
+    steps.push({type:"match", pairs: sample(witems, 5).map(function(it){ return {l:it.disp, r:it.cn, audio:it.audio, small:true}; })});
     return steps;
   }
   if(lv.confusable){
@@ -313,20 +570,86 @@ function buildSteps(zone, lv){
   sample(items, lv.sprint ? 2 : 3).forEach(function(it){ steps.push({type:"trace", item:it}); });
   return steps;
 }
+function buildLearnSteps(zone, lv){
+  // 学习模式：只有学卡，顺序浏览
+  if(lv.boss) return [];
+  if(lv.kanji) return lv.items().map(function(e){ return {type:"learn", item:e}; });
+  if(lv.words) return locWordItems(lv.items()).map(function(it){ return {type:"learn", item:it}; });
+  if(lv.confusable) return D.gojuon.confusables.map(function(g){ return {type:"learn", item:{groupCard:g}}; });
+  if(lv.grouped){
+    var out = [];
+    D.gojuon.dakuten.forEach(function(row){ out.push({type:"learn", item:{rowCard:row}}); });
+    D.gojuon.yoon.forEach(function(row){ out.push({type:"learn", item:{rowCard:{name:"拗音 "+row.base, items:row.items}}}); });
+    return out;
+  }
+  return lv.items().map(function(it){ return {type:"learn", item:it}; });
+}
+
+/* ---------------- countdown（选择题 5 秒） ---------------- */
+var QT = {raf:0, active:false, paused:false, deadline:0, remain:0, total:5000, cb:null, el:null, fill:null, num:null};
+function qtStop(){
+  QT.active = false; QT.paused = false; QT.cb = null;
+  if(QT.raf) cancelAnimationFrame(QT.raf);
+  QT.raf = 0;
+}
+function qtRender(left){
+  if(QT.fill) QT.fill.style.width = Math.max(0, left / QT.total * 100) + "%";
+  if(QT.num) QT.num.textContent = Math.max(0, Math.ceil(left / 1000));
+  if(QT.el) QT.el.classList.toggle("hurry", left <= 2000 && left > 0);
+}
+function qtTick(){
+  if(!QT.active) return;
+  if(!QT.paused){
+    var left = QT.deadline - performance.now();
+    if(left <= 0){
+      qtRender(0);
+      var cb = QT.cb;
+      qtStop();
+      if(cb) cb();
+      return;
+    }
+    qtRender(left);
+  }
+  QT.raf = requestAnimationFrame(qtTick);
+}
+function qtStart(seconds, cb){
+  qtStop();
+  QT.total = seconds * 1000;
+  QT.remain = QT.total;
+  QT.deadline = performance.now() + QT.total;
+  QT.cb = cb; QT.active = true; QT.paused = false;
+  qtRender(QT.total);
+  QT.raf = requestAnimationFrame(qtTick);
+}
+document.addEventListener("visibilitychange", function(){
+  if(!QT.active) return;
+  if(document.hidden){
+    QT.remain = Math.max(0, QT.deadline - performance.now());
+    QT.paused = true;
+  } else if(QT.paused){
+    QT.deadline = performance.now() + QT.remain;
+    QT.paused = false;
+  }
+});
+window.QT = QT;
 
 /* ---------------- runner ---------------- */
 var run = null;
-function startLevel(zone, lvId){
+function startLevel(zone, lvId, mode){
   ensurePack(zone);
   var lv = levelsOf(zone).filter(function(x){ return x.id === lvId; })[0];
   if(!lv) return;
-  run = {zone:zone, lv:lv, steps:buildSteps(zone, lv), idx:0,
-         choiceTotal:0, choiceFirst:0, matchErr:0, requeued:{}, done:false};
-  $("play-lvname").textContent = lv.title;
+  mode = mode === "learn" && !lv.boss ? "learn" : "test";
+  var steps = mode === "learn" ? buildLearnSteps(zone, lv)
+    : buildSteps(zone, lv).filter(function(s){ return s.type !== "learn"; });
+  run = {zone:zone, lv:lv, mode:mode, steps:steps, idx:0, score:0,
+         choiceTotal:0, choiceFirst:0, matchErr:0, requeued:{}, done:false, stepAnswered:false};
+  $("play-lvname").textContent = lt(lv).title + (mode === "learn" ? " · " + gt("mode_learn") : "");
   show("view-play");
   nextStep();
 }
 $("btn-play-x").addEventListener("click", function(){
+  qtStop();
   run = null;
   if(window.speechSynthesis) try{ window.speechSynthesis.cancel(); }catch(e){}
   window.openGameMap(curZone);
@@ -337,9 +660,14 @@ function setBar(){
   $("pbar-fill").style.width = Math.min(100, Math.round(run.idx / Math.max(1, total) * 100)) + "%";
 }
 function nextStep(){
+  qtStop();
   if(!run) return;
+  run.stepAnswered = false;
   setBar();
-  if(run.idx >= run.steps.length){ finishLevel(); return; }
+  if(run.idx >= run.steps.length){
+    if(run.mode === "learn") renderLearnDone(); else finishLevel();
+    return;
+  }
   var st = run.steps[run.idx];
   if(st.type === "learn") renderLearn(st);
   else if(st.type === "choice") renderChoice(st);
@@ -349,83 +677,111 @@ function nextStep(){
 function advance(){ if(run){ run.idx++; nextStep(); } }
 
 function learnCardInner(it){
+  var en = LANG() === "en";
   if(it.groupCard){
     var g = it.groupCard;
+    var point = en && window.GOJUON_EN && window.GOJUON_EN.points[g.pair] ? window.GOJUON_EN.points[g.pair] : g.point;
     return '<div class="big" style="font-size:40px;">' + esc(g.pair) + '</div>' +
-      '<div class="ex" style="text-align:left;">' + esc(g.point) + '</div>' +
-      g.words.map(function(w){ return '<div class="ex">' + esc(w.w) + ' <span class="cn">' + esc(w.cn) + '</span> <button class="spk" data-say="' + esc(w.w) + '">🔊 听发音</button></div>'; }).join("");
+      '<div class="ex" style="text-align:left;">' + esc(point) + '</div>' +
+      g.words.map(function(w){ return '<div class="ex">' + esc(w.w) + ' <span class="cn">' + esc(glossCn(w.cn)) + '</span> <button class="spk" data-say="' + esc(w.w) + '">' + esc(gt("listen_btn")) + '</button></div>'; }).join("");
   }
   if(it.rowCard){
     var r = it.rowCard;
     return '<div class="romaji" style="margin-bottom:6px;">' + esc(r.name || "") + '</div>' +
       r.items.map(function(x){ return '<div style="display:inline-block; margin:4px 7px;"><div style="font-size:40px; font-weight:800;">' + esc(x.h) + '</div><div style="color:#2E9E7B; font-weight:700;">' + esc(x.r) + '</div></div>'; }).join("") +
-      '<div><button class="spk" data-say="' + esc(r.items.map(function(x){return x.h;}).join("、")) + '">🔊 整行读一遍</button></div>';
+      '<div><button class="spk" data-say="' + esc(r.items.map(function(x){return x.h;}).join("、")) + '">' + esc(gt("row_listen_btn")) + '</button></div>';
   }
   if(it.word && it.reading){ // kanji entry
+    var e2 = en ? n5En(it) : null;
     return '<div class="big word">' + esc(it.word) + '</div>' +
       '<div class="romaji">' + esc(it.reading) + '</div>' +
-      '<div class="ex">' + esc(it.meaning) + '</div>' +
-      '<button class="spk" data-say="' + esc(it.word) + '">🔊 听发音</button>' +
-      '<div class="sent">' + rubyHtml(it.sentence) + '<span class="cn">' + esc(it.sentenceCn) + '</span></div>';
+      '<div class="ex">' + esc(e2 ? e2.meaning : it.meaning) + '</div>' +
+      '<button class="spk" data-say="' + esc(it.word) + '">' + esc(gt("listen_btn")) + '</button>' +
+      '<div class="sent">' + rubyHtml(it.sentence) + '<span class="cn">' + esc(e2 ? e2.sentence : it.sentenceCn) + '</span></div>';
   }
-  if(it.isWord){ // loanword
+  if(it.isWord){ // loanword (cn already localized in locWordItems)
     return '<div class="big word">' + esc(it.disp) + '</div>' +
       '<div class="ex">' + esc(it.cn) + '</div>' +
-      '<button class="spk" data-say="' + esc(it.audio) + '">🔊 听发音</button>';
+      '<button class="spk" data-say="' + esc(it.audio) + '">' + esc(gt("listen_btn")) + '</button>';
   }
   var h = '<div class="big">' + esc(it.disp) + '</div><div class="romaji">' + esc(it.romaji) + '</div>';
-  if(it.mate) h += '<div class="ex" style="color:var(--faint); font-size:14px;">对应' + (curZone === "gojuon" && run && run.lv.id === 5 ? "平假名" : "片假名") + "：" + esc(it.mate) + '</div>';
-  h += '<button class="spk" data-say="' + esc(it.audio) + '">🔊 听发音</button>';
-  if(it.ex) h += '<div class="ex">例词：' + esc(it.ex) + ' <span class="cn">' + esc(it.exCn || "") + '</span> <button class="spk" data-say="' + esc(it.ex) + '">🔊</button></div>';
+  if(it.mate) h += '<div class="ex" style="color:var(--faint); font-size:14px;">' + esc((curZone === "gojuon" && run && run.lv.id === 5) ? gt("mate_hira") : gt("mate_kata")) + esc(it.mate) + '</div>';
+  h += '<button class="spk" data-say="' + esc(it.audio) + '">' + esc(gt("listen_btn")) + '</button>';
+  if(it.ex) h += '<div class="ex">' + esc(gt("example_label")) + esc(it.ex) + ' <span class="cn">' + esc(glossCn(it.exCn || "")) + '</span> <button class="spk" data-say="' + esc(it.ex) + '">🔊</button></div>';
   return h;
 }
 function renderLearn(st){
   var body = $("play-body");
-  body.innerHTML = '<div class="q-tip">先认识一下，点 🔊 听发音</div><div class="learn-card">' + learnCardInner(st.item) +
-    '</div><button class="btn big" id="btn-next-step" style="margin-top:14px;">下一个 →</button>';
+  var isLast = run && run.idx >= run.steps.length - 1;
+  var nav = '<div class="learn-nav">' +
+    (run && run.idx > 0 ? '<button class="btn ghost" id="btn-prev-step">' + esc(gt("learn_prev")) + '</button>' : "") +
+    '<button class="btn" id="btn-next-step">' + esc(isLast ? gt("learn_done_btn") : gt("learn_next")) + '</button></div>';
+  body.innerHTML = '<div class="q-tip">' + esc(gt("learn_tip")) + '</div><div class="learn-card">' + learnCardInner(st.item) +
+    '</div>' + nav;
   Array.prototype.forEach.call(body.querySelectorAll("[data-say]"), function(b){
     b.addEventListener("click", function(){ playJP(b.getAttribute("data-say")); });
   });
   $("btn-next-step").addEventListener("click", advance);
+  var pv = $("btn-prev-step");
+  if(pv) pv.addEventListener("click", function(){ if(run && run.idx > 0){ run.idx--; nextStep(); } });
   var it = st.item;
   if(it.audio) setTimeout(function(){ playJP(it.audio); }, 250);
   if(it.word) setTimeout(function(){ playJP(it.word); }, 250);
 }
+function renderLearnDone(){
+  if(!run) return;
+  run.done = true;
+  qtStop();
+  var body = $("play-body");
+  body.innerHTML = '<div class="result-card">' +
+    '<div style="font-size:44px;">🎉</div>' +
+    '<h3>' + esc(gt("learn_done_t")) + '</h3><p>' + esc(gt("learn_done_d")) + '</p>' +
+    '<button class="btn big" id="btn-learn-test" style="margin-bottom:9px;">' + esc(gt("learn_start_test")) + '</button>' +
+    '<button class="btn ghost big" id="btn-learn-map">' + esc(gt("btn_map")) + '</button></div>';
+  $("pbar-fill").style.width = "100%";
+  SFX.pop();
+  $("btn-learn-test").addEventListener("click", function(){ startLevel(run.zone, run.lv.id, "test"); });
+  $("btn-learn-map").addEventListener("click", function(){ var z = run.zone; run = null; window.openGameMap(z); });
+}
 
 function choicePrompt(st){
   var it = st.item;
-  if(st.kind === "listen") return '<div class="q-tip">听一听，这是哪个假名？</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">🔊 点我听发音</button></div>';
-  if(st.kind === "listenword") return '<div class="q-tip">听一听，这是哪个词？</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">🔊 点我听发音</button></div>';
-  if(st.kind === "see") return '<div class="q-tip">这个假名读什么？</div><div class="q-prompt"><div class="qbig">' + esc(it.disp) + '</div></div>';
-  if(st.kind === "read") return '<div class="q-tip">这个词读什么？</div><div class="q-prompt"><div class="qbig word">' + esc(it.word) + '</div></div>';
-  if(st.kind === "word") return '<div class="q-tip">读「' + esc(it.reading) + '」的是哪个词？</div><div class="q-prompt"><div class="qread">' + esc(it.reading) + '</div></div>';
-  if(st.kind === "mean") return '<div class="q-tip">这个词是什么意思？</div><div class="q-prompt"><div class="qbig word">' + esc(it.disp) + '</div><button class="spk" id="q-hint">🔊 听发音</button></div>';
+  if(st.kind === "listen") return '<div class="q-tip">' + esc(gt("q_listen_kana")) + '</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">' + esc(gt("q_speaker")) + '</button></div>';
+  if(st.kind === "listenword") return '<div class="q-tip">' + esc(gt("q_listen_word")) + '</div><div class="q-prompt"><button class="spk" id="q-spk" style="font-size:19px; padding:16px 34px;">' + esc(gt("q_speaker")) + '</button></div>';
+  if(st.kind === "see") return '<div class="q-tip">' + esc(gt("q_see")) + '</div><div class="q-prompt"><div class="qbig">' + esc(it.disp) + '</div></div>';
+  if(st.kind === "read") return '<div class="q-tip">' + esc(gt("q_read")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.word) + '</div></div>';
+  if(st.kind === "word") return '<div class="q-tip">' + esc(gt("q_word", {r: it.reading})) + '</div><div class="q-prompt"><div class="qread">' + esc(it.reading) + '</div></div>';
+  if(st.kind === "mean") return '<div class="q-tip">' + esc(gt("q_mean")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.disp) + '</div><button class="spk" id="q-hint">' + esc(gt("listen_btn")) + '</button></div>';
   return "";
 }
 function altForm(st){
   // build the alternate-form re-queue step for a missed item
-  var it = st.item;
+  var it = st.item, alt = null;
   if(st.kind === "listen" || st.kind === "see"){
     var pool = (run.lv.items() || []);
     var disps = pool.map(function(x){ return x.disp; }), roms = pool.map(function(x){ return x.romaji; });
     if(disps.length < 4){ disps = allKanaH.map(function(x){return x.disp;}); roms = allKanaH.map(function(x){return x.romaji;}); }
-    return st.kind === "listen" ? qSee(it, roms) : qListen(it, disps);
+    alt = st.kind === "listen" ? qSee(it, roms) : qListen(it, disps);
   }
-  if(st.kind === "read") return qWord(it, D.n5);
-  if(st.kind === "word") return qRead(it, D.n5);
-  if(st.kind === "mean" || st.kind === "listenword"){
-    var ws = loanItems();
-    return st.kind === "mean" ? qListenWord(it, ws.map(function(w){return w.disp;})) : qMean(it, ws.map(function(w){return w.cn;}));
+  else if(st.kind === "read") alt = qWord(it, D.n5);
+  else if(st.kind === "word") alt = qRead(it, D.n5);
+  else if(st.kind === "mean" || st.kind === "listenword"){
+    var ws = locWordItems(loanItems());
+    alt = st.kind === "mean" ? qListenWord(it, ws.map(function(w){return w.disp;})) : qMean(it, ws.map(function(w){return w.cn;}));
   }
-  return null;
+  if(alt) alt.requeue = true;
+  return alt;
 }
 function renderChoice(st){
   var body = $("play-body");
   var small = (st.kind === "read" || st.kind === "word" || st.kind === "mean" || st.kind === "listenword");
-  body.innerHTML = choicePrompt(st) +
+  body.innerHTML =
+    '<div class="qtimer" id="qtimer"><div class="qtimer-track"><i id="qtimer-fill"></i></div><div class="qtimer-num" id="qtimer-num">5</div></div>' +
+    choicePrompt(st) +
     '<div class="opts2">' + st.options.map(function(o, i){
       return '<button class="opt2' + (small ? " small" : "") + '" data-i="' + i + '">' + esc(o.v) + '</button>';
     }).join("") + '</div><div class="feedback" id="fb"></div>';
+  QT.el = $("qtimer"); QT.fill = $("qtimer-fill"); QT.num = $("qtimer-num");
   var spk = $("q-spk");
   if(spk){
     var t = st.item.audio || st.item.word;
@@ -435,42 +791,49 @@ function renderChoice(st){
   var hint = $("q-hint");
   if(hint) hint.addEventListener("click", function(){ playJP(st.item.audio || st.item.word); });
   var answered = false;
-  Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(btn){
-    btn.addEventListener("click", function(){
-      if(answered) return;
-      answered = true;
-      var picked = st.options[parseInt(btn.getAttribute("data-i"), 10)];
-      var fb = $("fb");
-      Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(b){ b.disabled = true; });
-      run.choiceTotal++;
-      if(picked.ok){
-        btn.classList.add("right");
-        run.choiceFirst++;
-        fb.className = "feedback ok";
-        fb.innerHTML = '答对啦！<button class="btn" id="fb-next">继续 →</button>';
-      } else {
-        btn.classList.add("wrong");
-        Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(b){
-          if(st.options[parseInt(b.getAttribute("data-i"), 10)].ok) b.classList.add("right");
-        });
-        var key = (st.item.disp || st.item.word || "") + st.kind;
-        if(!run.requeued[key]){
-          run.requeued[key] = 1;
-          var alt = altForm(st);
-          if(alt) run.steps.push(alt);
-        }
-        fb.className = "feedback ng";
-        fb.innerHTML = '正确答案是「' + esc(st.answer) + '」，记一下，等会儿再考你一次。<button class="btn" id="fb-next">继续 →</button>';
+  function resolve(pickedBtn, timedOut){
+    if(answered) return;
+    answered = true;
+    if(run) run.stepAnswered = true;
+    qtStop();
+    var picked = pickedBtn ? st.options[parseInt(pickedBtn.getAttribute("data-i"), 10)] : null;
+    var fb = $("fb");
+    Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(b){ b.disabled = true; });
+    run.choiceTotal++;
+    if(!timedOut && picked && picked.ok){
+      pickedBtn.classList.add("right");
+      run.choiceFirst++;
+      run.score += st.requeue ? 5 : 10;
+      SFX.correct();
+      fb.className = "feedback ok";
+      fb.innerHTML = esc(gt("fb_correct")) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
+    } else {
+      if(pickedBtn) pickedBtn.classList.add("wrong");
+      Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(b){
+        if(st.options[parseInt(b.getAttribute("data-i"), 10)].ok) b.classList.add("right");
+      });
+      var key = (st.item.disp || st.item.word || "") + st.kind;
+      if(!run.requeued[key]){
+        run.requeued[key] = 1;
+        var alt = altForm(st);
+        if(alt) run.steps.push(alt);
       }
-      $("fb-next").addEventListener("click", advance);
-    });
+      if(timedOut) SFX.timeout(); else SFX.wrong();
+      fb.className = "feedback ng";
+      fb.innerHTML = esc(gt(timedOut ? "fb_timeout" : "fb_wrong", {a: st.answer})) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
+    }
+    $("fb-next").addEventListener("click", advance);
+  }
+  Array.prototype.forEach.call(body.querySelectorAll(".opt2"), function(btn){
+    btn.addEventListener("click", function(){ resolve(btn, false); });
   });
+  qtStart(5, function(){ resolve(null, true); });
 }
 
 function renderMatch(st){
   var body = $("play-body");
   var lefts = shuffle(st.pairs), rights = shuffle(st.pairs);
-  body.innerHTML = '<div class="q-tip">' + (st.pairs[0].small ? "把单词和中文意思配成一对（点左边，再点右边）" : "把假名和它的读音配成一对（点左边，再点右边）") + '</div>' +
+  body.innerHTML = '<div class="q-tip">' + esc(st.pairs[0].small ? gt("match_tip_words") : gt("match_tip_kana")) + '</div>' +
     '<div class="match-wrap"><div class="match-col">' +
     lefts.map(function(p, i){ return '<button class="mbtn' + (p.small ? " small" : "") + '" data-side="l" data-i="' + i + '">' + esc(p.l) + '</button>'; }).join("") +
     '</div><div class="match-col">' +
@@ -493,15 +856,17 @@ function renderMatch(st){
       if(rp.l === selL.pair.l && rp.r === selL.pair.r){
         btn.classList.add("hit"); selL.btn.classList.add("hit"); selL.btn.classList.remove("sel");
         if(rp.audio) playJP(rp.audio);
+        SFX.pop();
         selL = null; hit++;
         if(hit >= st.pairs.length){
           var fb = $("fb");
           fb.className = "feedback ok";
-          fb.innerHTML = '全部配对成功！<button class="btn" id="fb-next">继续 →</button>';
+          fb.innerHTML = esc(gt("match_done")) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
           $("fb-next").addEventListener("click", advance);
         }
       } else {
         run.matchErr++;
+        SFX.miss();
         btn.classList.add("shake");
         setTimeout(function(){ btn.classList.remove("shake"); }, 350);
       }
@@ -511,10 +876,10 @@ function renderMatch(st){
 
 function renderTrace(st){
   var body = $("play-body"), it = st.item;
-  body.innerHTML = '<div class="q-tip">用手指跟着浅色的字描一遍：' + esc(it.disp) + '（' + esc(it.romaji) + '）— 笔顺：先横后竖、先左后右</div>' +
+  body.innerHTML = '<div class="q-tip">' + esc(gt("trace_tip", {d: it.disp, r: it.romaji})) + '</div>' +
     '<div class="trace-box"><div class="ghost">' + esc(it.disp) + '</div><canvas id="trace-cv" width="264" height="264"></canvas></div>' +
-    '<div style="display:flex; gap:9px;"><button class="btn ghost" id="btn-trace-clear" style="flex:1;">清除重描</button>' +
-    '<button class="btn" id="btn-trace-done" style="flex:1;">描好了 →</button></div>';
+    '<div style="display:flex; gap:9px;"><button class="btn ghost" id="btn-trace-clear" style="flex:1;">' + esc(gt("trace_clear")) + '</button>' +
+    '<button class="btn" id="btn-trace-done" style="flex:1;">' + esc(gt("trace_done")) + '</button></div>';
   playJP(it.audio);
   var cv = $("trace-cv"), ctx = cv.getContext("2d");
   var dpr = window.devicePixelRatio || 1;
@@ -545,12 +910,25 @@ function renderTrace(st){
 function finishLevel(){
   if(!run) return;
   run.done = true;
+  qtStop();
   var acc = run.choiceTotal ? run.choiceFirst / run.choiceTotal : 1;
-  var score = Math.max(0, acc - Math.min(0.15, run.matchErr * 0.03));
-  var stars = score >= 0.9 ? 3 : (score >= 0.7 ? 2 : 1);
+  var raw = Math.max(0, acc - Math.min(0.15, run.matchErr * 0.03));
+  var stars = raw >= 0.9 ? 3 : (raw >= 0.7 ? 2 : 1);
   var lv = run.lv, zone = run.zone;
   var passed = !lv.boss || acc >= 0.8;
   if(passed) setStars(zone, lv.id, stars);
+  // ---- points: quiz pts + star bonus (+ BOSS bonus); only the level's best counts ----
+  var quizPts = run.score || 0;
+  var starBonus = passed ? stars * 10 : 0;
+  var bossBonus = lv.boss && passed ? 100 : 0;
+  var levelScore = quizPts + starBonus + bossBonus;
+  var improved = false, total = totalScore();
+  if(passed){
+    improved = recordBest(zone, lv.id, levelScore);
+    total = totalScore();
+    if(improved) submitScore();
+  }
+  if(passed) SFX.fanfare(); else SFX.wrong();
   var body = $("play-body");
   var confetti = "";
   if(passed){
@@ -560,30 +938,58 @@ function finishLevel(){
         '; animation-duration:' + (1.1 + Math.random()*1.3) + 's; animation-delay:' + (Math.random()*0.5) + 's;"></span>';
     }
   }
-  var title, desc;
+  var pct = Math.round(acc*100), title, desc;
   if(lv.boss && passed && zone === "gojuon"){
-    title = "五十音毕业啦！";
-    desc = "BOSS 考正确率 " + Math.round(acc*100) + "%，五十音正式通关。下一步去第 2 部分，用汉字读音全集继续闯。";
+    title = gt("res_gojuon_boss_t"); desc = gt("res_gojuon_boss_d", {p: pct});
   } else if(lv.boss && passed){
-    title = "N5 汉字全通关！";
-    desc = "BOSS 考正确率 " + Math.round(acc*100) + "%，102 个 N5 汉字全部拿下，可以回目录继续学其他部分了。";
+    title = gt("res_n5_boss_t"); desc = gt("res_n5_boss_d", {p: pct});
   } else if(lv.boss){
-    title = "就差一点点";
-    desc = "BOSS 考正确率 " + Math.round(acc*100) + "%（需要 80%）。回地图把前面几关再刷一遍，回来一定能过。";
+    title = gt("res_boss_fail_t"); desc = gt("res_boss_fail_d", {p: pct});
   } else {
-    title = "过关啦！";
-    desc = "选择题正确率 " + Math.round(acc*100) + "%" + (run.matchErr ? "，配对错了 " + run.matchErr + " 次" : "") + "。";
+    title = gt("res_pass_t");
+    desc = gt("res_pass_d", {p: pct, extra: run.matchErr ? gt("res_pass_extra", {n: run.matchErr}) : ""});
   }
+  var scoreLine = gt("res_score", {s: levelScore, q: quizPts, b: starBonus, boss: bossBonus ? gt("res_score_boss", {b: bossBonus}) : ""}) +
+    (passed ? (improved ? gt("res_new_record") : "") + gt("res_total", {t: total}) : gt("res_not_counted"));
   body.innerHTML = '<div class="result-card">' + confetti +
     '<div class="rstars">' + (passed ? starsStr(stars).split("").map(function(c){ return c === "★" ? "★" : '<span class="off">★</span>'; }).join("") : '<span class="off">★★★</span>') + '</div>' +
-    '<h3>' + title + '</h3><p>' + desc + '</p>' +
-    (lv.boss && passed && zone === "gojuon" ? '<button class="btn big" id="btn-grad-next" style="margin-bottom:9px;">去学第 2 部分 →</button>' : "") +
-    '<button class="btn big" id="btn-result-map" style="margin-bottom:9px;">回地图</button>' +
-    '<button class="btn ghost big" id="btn-result-retry">再打一遍</button></div>';
+    '<h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
+    '<p class="score-line">' + scoreLine + '</p>' +
+    (lv.boss && passed && zone === "gojuon" ? '<button class="btn big" id="btn-grad-next" style="margin-bottom:9px;">' + esc(gt("btn_grad_next")) + '</button>' : "") +
+    '<button class="btn big" id="btn-result-map" style="margin-bottom:9px;">' + esc(gt("btn_map")) + '</button>' +
+    '<button class="btn ghost big" id="btn-result-retry">' + esc(gt("btn_retry")) + '</button></div>';
   $("pbar-fill").style.width = "100%";
   $("btn-result-map").addEventListener("click", function(){ var z = run.zone; run = null; window.openGameMap(z); });
-  $("btn-result-retry").addEventListener("click", function(){ startLevel(run.zone, run.lv.id); });
+  $("btn-result-retry").addEventListener("click", function(){ startLevel(run.zone, run.lv.id, "test"); });
   var gn = $("btn-grad-next");
   if(gn) gn.addEventListener("click", function(){ run = null; openChapter("kanji"); });
 }
+
+/* ---------------- global bindings ---------------- */
+var muteBtn = $("btn-mute");
+if(muteBtn) muteBtn.addEventListener("click", function(){ SFX.toggle(); });
+SFX.syncIcon();
+var boardBtn = $("btn-board");
+if(boardBtn) boardBtn.addEventListener("click", function(){ window.openBoard(); });
+var nickBtn = $("btn-nick");
+if(nickBtn) nickBtn.addEventListener("click", editNickname);
+var boardBack = $("btn-board-back");
+if(boardBack) boardBack.addEventListener("click", function(){ window.openGameMap(curZone); });
+window.startLevel = startLevel;
+
+document.addEventListener("langchange", function(){
+  syncScorebar();
+  if(!$("view-gamemap").classList.contains("hidden")){ window.openGameMap(curZone); return; }
+  if(!$("view-play").classList.contains("hidden") && run && !run.done){
+    $("play-lvname").textContent = lt(run.lv).title + (run.mode === "learn" ? " · " + gt("mode_learn") : "");
+    if(run.stepAnswered) return; // feedback already on screen; next step renders in the new language
+    qtStop();
+    var st = run.steps[run.idx];
+    if(!st) return;
+    if(st.type === "learn") renderLearn(st);
+    else if(st.type === "choice") renderChoice(st);
+    else if(st.type === "match") renderMatch(st);
+    else if(st.type === "trace") renderTrace(st);
+  }
+});
 })();
