@@ -149,6 +149,10 @@ var SFX = (function(){
     timeout: function(){ // 更轻的超时双响
       tone(659.3, 0, 0.07, "sine", 0.055); tone(523.3, 0.10, 0.10, "sine", 0.045);
     },
+    tick: function(last){ // 倒计时秒点：极轻 click（音量远低于答对音），最后一秒稍强收尾；静音时 tone() 自动不发声
+      if(last) tone(1568.0, 0, 0.06, "triangle", 0.07);
+      else tone(2093.0, 0, 0.03, "triangle", 0.028);
+    },
     pop: function(){ tone(880.0, 0, 0.07, "sine", 0.07); tone(1318.5, 0.03, 0.09, "sine", 0.045); },
     miss: function(){ tone(196.0, 0, 0.09, "triangle", 0.045); },
     fanfare: function(){ // 通关小号花 + sparkle 收尾
@@ -222,6 +226,9 @@ function recordBest(zone, lvId, sc){
   var key = zone + ":" + lvId;
   if(sc > (s.levels[key] || 0)){ s.levels[key] = sc; saveScore(s); return true; }
   return false;
+}
+function sanitizeNick(v){ // ≤12 字，去掉换行/尖括号/控制字符，避免破坏榜单排版
+  return String(v == null ? "" : v).replace(/[<>\r\n]/g, "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 12);
 }
 function myNickname(){
   var s = loadScore();
@@ -442,12 +449,33 @@ function editNickname(){
   var s = loadScore();
   var v = window.prompt(gt("nick_prompt"), s.nickname || myNickname());
   if(v === null) return;
-  v = String(v).trim().slice(0, 12);
-  s.nickname = v;
+  v = sanitizeNick(v);
+  if(v) s.nickname = v; else delete s.nickname;
   saveScore(s);
   syncScorebar();
   submitScore();
 }
+/* 登录页昵称框与游戏内共用同一份存储（scoreKey 的 nickname 字段） */
+window.PACK_NICK_FOR = function(codeStr){ // 登录页预填：先查该密码绑定的昵称，再退回上次用过的昵称
+  var last4 = String(codeStr || "").trim().toUpperCase().slice(-4);
+  try{
+    if(last4){
+      var s = JSON.parse(localStorage.getItem("hana_score_v1_" + last4) || "{}");
+      if(s && s.nickname) return s.nickname;
+    }
+    return localStorage.getItem("hana_nick_last") || "";
+  }catch(e){ return ""; }
+};
+window.PACK_SET_NICKNAME = function(v){ // 登录时调用：写入当前密码的积分存档（与改昵称入口同源）
+  var nick = sanitizeNick(v);
+  var s = loadScore();
+  if(nick){ s.nickname = nick; try{ localStorage.setItem("hana_nick_last", nick); }catch(e){} }
+  else delete s.nickname;
+  saveScore(s);
+  syncScorebar();
+  submitScore();
+  return nick;
+};
 
 /* ---------------- step builders ---------------- */
 function opts4(correct, pool, key){
@@ -586,9 +614,9 @@ function buildLearnSteps(zone, lv){
 }
 
 /* ---------------- countdown（选择题 5 秒） ---------------- */
-var QT = {raf:0, active:false, paused:false, deadline:0, remain:0, total:5000, cb:null, el:null, fill:null, num:null};
+var QT = {raf:0, active:false, paused:false, deadline:0, remain:0, total:5000, cb:null, el:null, fill:null, num:null, lastSec:-1};
 function qtStop(){
-  QT.active = false; QT.paused = false; QT.cb = null;
+  QT.active = false; QT.paused = false; QT.cb = null; QT.lastSec = -1;
   if(QT.raf) cancelAnimationFrame(QT.raf);
   QT.raf = 0;
 }
@@ -609,6 +637,9 @@ function qtTick(){
       return;
     }
     qtRender(left);
+    var sec = Math.ceil(left / 1000);
+    if(QT.lastSec >= 0 && sec < QT.lastSec) SFX.tick(sec <= 1); // 每跨过一秒轻响一次，进入最后一秒稍强
+    QT.lastSec = sec;
   }
   QT.raf = requestAnimationFrame(qtTick);
 }
@@ -617,7 +648,7 @@ function qtStart(seconds, cb){
   QT.total = seconds * 1000;
   QT.remain = QT.total;
   QT.deadline = performance.now() + QT.total;
-  QT.cb = cb; QT.active = true; QT.paused = false;
+  QT.cb = cb; QT.active = true; QT.paused = false; QT.lastSec = seconds;
   qtRender(QT.total);
   QT.raf = requestAnimationFrame(qtTick);
 }
@@ -688,7 +719,7 @@ function learnCardInner(it){
   if(it.rowCard){
     var r = it.rowCard;
     return '<div class="romaji" style="margin-bottom:6px;">' + esc(r.name || "") + '</div>' +
-      r.items.map(function(x){ return '<div style="display:inline-block; margin:4px 7px;"><div style="font-size:40px; font-weight:800;">' + esc(x.h) + '</div><div style="color:#2E9E7B; font-weight:700;">' + esc(x.r) + '</div></div>'; }).join("") +
+      r.items.map(function(x){ return '<div style="display:inline-block; margin:4px 7px;"><div style="font-size:40px; font-weight:700;">' + esc(x.h) + '</div><div style="color:#2E9E7B; font-weight:700;">' + esc(x.r) + '</div></div>'; }).join("") +
       '<div><button class="spk" data-say="' + esc(r.items.map(function(x){return x.h;}).join("、")) + '">' + esc(gt("row_listen_btn")) + '</button></div>';
   }
   if(it.word && it.reading){ // kanji entry
