@@ -993,14 +993,14 @@ function renderMatch(st){
         Array.prototype.forEach.call(body.querySelectorAll('.mbtn[data-side="l"]'), function(b){ b.classList.remove("sel"); });
         btn.classList.add("sel");
         selL = {btn:btn, pair:lefts[idx]};
-        if(lefts[idx].audio) playJP(lefts[idx].audio);
+        // 配对题做题中不播读音（点左块念音 = 直接泄答案），只保留操作音效
         return;
       }
       if(!selL) return;
       var rp = rights[idx];
       if(rp.l === selL.pair.l && rp.r === selL.pair.r){
         btn.classList.add("hit"); selL.btn.classList.add("hit"); selL.btn.classList.remove("sel");
-        if(rp.audio) playJP(rp.audio);
+        // 配对成功也不念读音（仍在做题过程中），成功反馈只用 pop 音效
         SFX.pop();
         selL = null; hit++;
         if(hit >= st.pairs.length){
