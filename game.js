@@ -209,19 +209,38 @@ window.playJP = playJP;
 function progKey(){ return "hana_game_v1_" + (window.PACK_LAST4 || "anon"); }
 function loadProg(){ try{ return JSON.parse(localStorage.getItem(progKey())) || {}; }catch(e){ return {}; } }
 function saveProg(p){ try{ localStorage.setItem(progKey(), JSON.stringify(p)); }catch(e){} }
-function zoneProg(zone){ var p = loadProg(); return p[zone] || {}; }
+/* 五十音关卡 2026-12 重构（一行一关、平片同关）后关卡编号全变：gojuon 区的星星
+   改存新键 gojuon_r2，旧键 gojuon 原样保留但不再读取（星星从零开始）；n5 区不受影响。 */
+function progZoneKey(zone){ return zone === "gojuon" ? "gojuon_r2" : zone; }
+function zoneProg(zone){ var p = loadProg(); return p[progZoneKey(zone)] || {}; }
 function setStars(zone, lv, stars){
-  var p = loadProg(); if(!p[zone]) p[zone] = {};
-  if(!p[zone][lv] || p[zone][lv] < stars) p[zone][lv] = stars;
+  var p = loadProg(), zk = progZoneKey(zone);
+  if(!p[zk]) p[zk] = {};
+  if(!p[zk][lv] || p[zk][lv] < stars) p[zk][lv] = stars;
   saveProg(p);
 }
 
 /* ---------------- score（积分：各关最佳分之和） ---------------- */
 function scoreKey(){ return "hana_score_v1_" + (window.PACK_LAST4 || "anon"); }
-function loadScore(){ try{ return JSON.parse(localStorage.getItem(scoreKey())) || {}; }catch(e){ return {}; } }
+function loadScore(){
+  var s;
+  try{ s = JSON.parse(localStorage.getItem(scoreKey())) || {}; }catch(e){ s = {}; }
+  /* 一次性迁移（五十音关卡重构）：旧编号 gojuon:<id> 的各关最佳分合计转入 legacy，
+     总积分一分不少；新关卡用同名键从干净状态重新累计最佳分。 */
+  if(s.levels && !s.gojuonR2){
+    var legacy = 0, changed = false;
+    for(var k in s.levels){
+      if(k.indexOf("gojuon:") === 0){ legacy += s.levels[k]; delete s.levels[k]; changed = true; }
+    }
+    if(changed) s.legacy = (s.legacy || 0) + legacy;
+    s.gojuonR2 = 1;
+    saveScore(s);
+  }
+  return s;
+}
 function saveScore(s){ try{ localStorage.setItem(scoreKey(), JSON.stringify(s)); }catch(e){} }
 function totalScore(){
-  var s = loadScore(), tot = 0, lv = s.levels || {};
+  var s = loadScore(), tot = s.legacy || 0, lv = s.levels || {};
   for(var k in lv) tot += lv[k];
   return tot;
 }
@@ -336,7 +355,7 @@ function yoonItemsK(){
   return out;
 }
 function mixedDakutenYoon(){
-  // 第 7 关题池：每个假名随机以平/片形态出现，整体严格各半（58 项 → 29 平 + 29 片）
+  // 浊音・拗音关题池：每个假名随机以平/片形态出现，整体严格各半（58 项 → 29 平 + 29 片）
   var H = dakutenItems().concat(yoonItems()), K = dakutenItemsK().concat(yoonItemsK());
   var idx = shuffle(H.map(function(_, i){ return i; }));
   var kSet = {};
@@ -359,20 +378,29 @@ function loanItems(){
 }
 
 /* ---------------- level definitions ---------------- */
+/* 五十音 = 一行一关（关内平假名+片假名一起学一起考）× 10 行 + 易认错 / 浊音・拗音 /
+   外来语 / BOSS，共 14 关。行关 items() 返回该行「每音一条」的平假名条目（mate=片假名），
+   测试组题时再展开成平片全形态（见 buildSteps 的 row 分支）。 */
+var GOJUON_ROWS = [
+  ["あ行","A Row"],["か行","K Row"],["さ行","S Row"],["た行","T Row"],["な行","N Row"],
+  ["は行","H Row"],["ま行","M Row"],["や行","Y Row"],["ら行","R Row"],["わ行","W Row"]
+];
 function gojuonLevels(){
-  return [
-    {id:1, title:"あ行・か行", sub:"入门关", subEn:"Starter level", items:function(){ return kanaItems(["あ行","か行"],"h"); }},
-    {id:2, title:"さ行・た行", sub:"", items:function(){ return kanaItems(["さ行","た行"],"h"); }},
-    {id:3, title:"な行・は行", sub:"", items:function(){ return kanaItems(["な行","は行"],"h"); }},
-    {id:4, title:"ま・や・ら・わ行", sub:"＋ ん", subEn:"＋ ん", items:function(){ return kanaItems(["ま行","や行","ら行","わ行"],"h"); }},
-    {id:5, title:"片假名冲刺", titleEn:"Katakana Sprint", sub:"46 音片假名", subEn:"46 katakana", items:function(){ return kanaItems(["あ行","か行","さ行","た行","な行","は行","ま行","や行","ら行","わ行"],"k"); }, sprint:true},
-    {id:6, title:"易认错大作战", titleEn:"Look-alike Battle", sub:"双胞胎假名", subEn:"Look-alike kana", confusable:true, items:confusableItems},
-    {id:7, title:"浊音・拗音", titleEn:"Dakuten & Yoon", sub:"浊点与小假名", subEn:"Dakuten & small kana", items:function(){ return mixedDakutenYoon(); }, grouped:true},
-    {id:8, title:"外来语单词营", titleEn:"Loanword Camp", sub:"30 个片假名词", subEn:"30 katakana words", items:loanItems, words:true},
-    {id:9, boss:true, items:function(){
-        return allKanaH.concat(allKanaK).concat(dakutenItems(), yoonItems(), loanItems());
-      }}
-  ];
+  var lv = GOJUON_ROWS.map(function(r, i){
+    var rowName = r[0];
+    return {id:i+1, row:rowName,
+      title: rowName === "わ行" ? "わ行＋ん" : rowName,
+      titleEn: r[1] + (rowName === "わ行" ? " + N" : ""),
+      sub:"平假名＋片假名", subEn:"Hiragana + Katakana",
+      items:(function(rn){ return function(){ return kanaItems([rn], "h"); }; })(rowName)};
+  });
+  lv.push({id:11, title:"易认错大作战", titleEn:"Look-alike Battle", sub:"双胞胎假名", subEn:"Look-alike kana", confusable:true, items:confusableItems});
+  lv.push({id:12, title:"浊音・拗音", titleEn:"Dakuten & Yoon", sub:"浊点与小假名", subEn:"Dakuten & small kana", items:function(){ return mixedDakutenYoon(); }, grouped:true});
+  lv.push({id:13, title:"外来语单词营", titleEn:"Loanword Camp", sub:"30 个片假名词", subEn:"30 katakana words", items:loanItems, words:true});
+  lv.push({id:14, boss:true, items:function(){
+      return allKanaH.concat(allKanaK).concat(dakutenItems(), yoonItems(), loanItems());
+    }});
+  return lv;
 }
 function n5Levels(){
   var lv = [], n = Math.ceil(D.n5.length / 10);
@@ -547,6 +575,13 @@ function qPair(item, levelItems, toKata){
   var picks = similarOf(answer).filter(function(c){ return uniq.indexOf(c) >= 0; }).slice(0, 2);
   var rest = shuffle(uniq.filter(function(c){ return picks.indexOf(c) < 0; }));
   while(picks.length < 3 && rest.length) picks.push(rest.pop());
+  if(picks.length < 3){ // 小行（如 や行/わ行 只有 3 个音）行内凑不满时，用同体系其他假名补足 4 个选项
+    var gPool = shuffle((toKata ? allKanaK : allKanaH).map(function(x){ return x.disp; }));
+    while(picks.length < 3 && gPool.length){
+      var gc = gPool.pop();
+      if(gc !== answer && picks.indexOf(gc) < 0) picks.push(gc);
+    }
+  }
   return {type:"choice", kind:"pair", pairTo: toKata ? "k" : "h", item:item, promptCh:promptCh,
     options: shuffle(picks.concat([answer]).map(function(v){ return {v:v, ok:v===answer}; })),
     answer: answer};
@@ -651,24 +686,46 @@ function buildSteps(zone, lv){
     sample(items, 3).forEach(function(it){ steps.push({type:"trace", item:it}); });
     return steps;
   }
-  // standard kana level
-  items.forEach(function(it){ steps.push({type:"learn", item:it}); });
-  var disps2 = items.map(function(x){return x.disp;}), roms2 = items.map(function(x){return x.romaji;});
-  var nQ = lv.sprint ? 12 : Math.min(7, items.length);
-  var qs5 = [];
-  sample(items, nQ).forEach(function(it){ qs5.push(qListen(it, disps2.length >= 4 ? disps2 : allKanaH.map(function(x){return x.disp;}))); });
-  sample(items, nQ).forEach(function(it){ qs5.push(qSee(it, roms2.length >= 4 ? roms2 : allKanaH.map(function(x){return x.romaji;}))); });
-  if(!lv.sprint){
-    // 第 1–4 关每关加 3 道平片配对题（2 道看平选片 + 1 道看片选平）；主体仍考平假名，不打乱先平后片
-    var pItems = sample(items, 3);
-    if(pItems[0]) qs5.push(qPair(pItems[0], items, true));
-    if(pItems[1]) qs5.push(qPair(pItems[1], items, true));
-    if(pItems[2]) qs5.push(qPair(pItems[2], items, false));
+  // row level（一行一关）：items 是该行「每音一条」的平假名条目（mate=片假名）；
+  // 测试展开成平片全形态出题，核心是同行平片互认，平片题量大致各半。
+  var sounds = items;
+  var forms = sounds.concat(kanaItems([lv.row], "k"));
+  sounds.forEach(function(it){ steps.push({type:"learn", item:it}); });
+  function listenPool(it){
+    // 听音选字：滤掉同音的另一字形（あ/ア 同音，避免双正确答案）；小行选项不足时同体系补足
+    var pool = forms.map(function(x){ return x.disp; })
+      .filter(function(c){ return c === it.disp || romajiOf[c] !== it.romaji; });
+    if(pool.length < 4){
+      var extra = (scriptOf(it.disp) === "k" ? allKanaK : allKanaH).map(function(x){ return x.disp; })
+        .filter(function(c){ return pool.indexOf(c) < 0 && romajiOf[c] !== it.romaji; });
+      pool = pool.concat(shuffle(extra).slice(0, 6 - pool.length));
+    }
+    return pool;
   }
+  var qs5 = [];
+  sample(forms, 4).forEach(function(it){ qs5.push(qListen(it, listenPool(it))); });
+  sample(forms, 4).forEach(function(it){
+    var roms = sounds.map(function(x){ return x.romaji; });
+    if(roms.length < 4) roms = roms.concat(allKanaH.map(function(x){ return x.romaji; })
+      .filter(function(r){ return roms.indexOf(r) < 0; }));
+    qs5.push(qSee(it, roms));
+  });
+  // 桥接题：看平选片 ×2 + 看片选平 ×2（行内出题）
+  var pItems = sample(sounds, 4);
+  if(pItems[0]) qs5.push(qPair(pItems[0], sounds, true));
+  if(pItems[1]) qs5.push(qPair(pItems[1], sounds, true));
+  if(pItems[2]) qs5.push(qPair(pItems[2], sounds, false));
+  if(pItems[3]) qs5.push(qPair(pItems[3], sounds, false));
   steps = steps.concat(shuffle(qs5));
-  steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
-  if(items.length > 6) steps.push({type:"match", pairs: sample(items, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
-  sample(items, lv.sprint ? 2 : 3).forEach(function(it){ steps.push({type:"trace", item:it}); });
+  // 配对（假名↔罗马音，无读音）：同一读音只取一个形态，避免右列出现两个相同罗马音
+  var seenR = {}, mForms = [];
+  shuffle(forms).forEach(function(it){ if(!seenR[it.romaji]){ seenR[it.romaji] = 1; mForms.push(it); } });
+  steps.push({type:"match", pairs: sample(mForms, 5).map(function(it){ return {l:it.disp, r:it.romaji, audio:it.audio}; })});
+  // 描红：平、片各至少一题，再随机补一题
+  var hPick = sample(sounds, 1)[0], kPick = sample(kanaItems([lv.row], "k"), 1)[0], xPick = sample(forms, 1)[0];
+  if(hPick) steps.push({type:"trace", item:hPick});
+  if(kPick) steps.push({type:"trace", item:kPick});
+  if(xPick) steps.push({type:"trace", item:xPick});
   return steps;
 }
 function buildLearnSteps(zone, lv){
