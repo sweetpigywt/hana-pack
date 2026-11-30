@@ -173,7 +173,7 @@ function ensurePack(zone){
   if(packLoaded[zone]) return;
   packLoaded[zone] = true;
   var s = document.createElement("script");
-  s.src = zone === "n5" ? "audio-n5.js" : "audio-kana.js";
+  s.src = zone === "n5" ? "audio-n5.js?v=20261201b" : "audio-kana.js?v=20261201b";
   s.async = true;
   document.body.appendChild(s);
 }
