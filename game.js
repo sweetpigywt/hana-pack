@@ -33,6 +33,9 @@ zh: {
   q_listen_kana:"听一听，这是哪个假名？", q_listen_word:"听一听，这是哪个词？",
   q_see:"这个假名读什么？", q_read:"这个词读什么？", q_word:"读「{r}」的是哪个词？", q_mean:"这个词是什么意思？",
   q_speaker:"🔊 点我听发音",
+  q_a2f:"这个缩略语的全称是？", q_f2a:"这个全称的缩略语是？", q_trap:"哪个不是缩略语？",
+  abbr_full_label:"全称：", abbr_flip:"点我看全称 →", abbr_back:"收起 ↑",
+  abbr_trap_note:"⚠ 这个本身就是完整词，不是缩略语",
   fb_correct:"答对啦！", fb_wrong:"正确答案是「{a}」，记一下，等会儿再考你一次。",
   fb_timeout:"时间到！正确答案是「{a}」，记一下，等会儿再考你一次。", fb_continue:"继续 →", score_pts:"{n} 分",
   match_tip_words:"把单词和意思配成一对（点左边，再点右边）",
@@ -79,6 +82,9 @@ en: {
   q_listen_kana:"Listen — which kana is this?", q_listen_word:"Listen — which word is this?",
   q_see:"How do you read this kana?", q_read:"How do you read this word?", q_word:"Which word is read \"{r}\"?", q_mean:"What does this word mean?",
   q_speaker:"🔊 Tap to listen",
+  q_a2f:"What's the full form of this abbreviation?", q_f2a:"What's the abbreviation for this full form?", q_trap:"Which one is NOT an abbreviation?",
+  abbr_full_label:"Full form: ", abbr_flip:"Tap to see the full form →", abbr_back:"Hide ↑",
+  abbr_trap_note:"⚠ This is a complete word, not an abbreviation",
   fb_correct:"Correct!", fb_wrong:"The answer is \"{a}\" — remember it, it'll come back.",
   fb_timeout:"Time's up! The answer is \"{a}\" — remember it, it'll come back.", fb_continue:"Continue →", score_pts:"{n} pts",
   match_tip_words:"Match each word with its meaning (tap left, then right)",
@@ -376,10 +382,64 @@ function loanItems(){
     return {disp:w.w, audio:w.w, cn:w.cn, isWord:true};
   });
 }
+/* ---------------- 缩略语专题（第 15 关） ----------------
+   数据：GAME_DATA.abbr（game-src/data/abbr.json）16 条，含 1 条陷阱词（アスパラ，
+   本身是完整词、不是缩略语，full=null）。cn 在出题/建卡时按当前语言本地化。 */
+function abbrItems(){
+  var en = LANG() === "en";
+  return (D.abbr || []).map(function(e){
+    return {abbr:e.abbr, disp:e.abbr, audio:e.abbr, full:e.full || null, segs:e.segs || null,
+            kin:e.kin || [], trap:!!e.trap, isAbbr:true, cn: en ? e.en : e.cn};
+  });
+}
+function abbrReal(){ return abbrItems().filter(function(x){ return !x.trap; }); }
+function abbrFullDisp(it){ // 选项/反馈用的全称文本：汉字部分带（读音）标注
+  if(!it.full) return it.abbr;
+  if(!it.segs) return it.full;
+  return it.segs.map(function(s){ return s.r ? s.t + "（" + s.r + "）" : s.t; }).join("");
+}
+function abbrDistractors(it, pool){
+  // 真陷阱干扰项：优先同源/形近的 kin，其次同首字，再随机补足；只从词库内挑
+  var byAbbr = {};
+  pool.forEach(function(x){ byAbbr[x.abbr] = x; });
+  var picks = [];
+  shuffle(it.kin || []).forEach(function(a){ if(byAbbr[a] && picks.length < 3) picks.push(byAbbr[a]); });
+  if(picks.length < 3){
+    shuffle(pool.filter(function(x){ return x !== it && picks.indexOf(x) < 0 && x.abbr.charAt(0) === it.abbr.charAt(0); }))
+      .forEach(function(x){ if(picks.length < 3) picks.push(x); });
+  }
+  if(picks.length < 3){
+    shuffle(pool.filter(function(x){ return x !== it && picks.indexOf(x) < 0; }))
+      .forEach(function(x){ if(picks.length < 3) picks.push(x); });
+  }
+  return picks;
+}
+function qAbbrFull(it, pool){ // 看缩略选全称
+  var ans = abbrFullDisp(it);
+  var opts = abbrDistractors(it, pool).map(function(x){ return abbrFullDisp(x); });
+  return {type:"choice", kind:"a2f", item:it,
+    options: shuffle(opts.concat([ans]).map(function(v){ return {v:v, ok:v===ans}; })), answer:ans};
+}
+function qFullAbbr(it, pool){ // 看全称选缩略
+  var opts = abbrDistractors(it, pool).map(function(x){ return x.abbr; });
+  return {type:"choice", kind:"f2a", item:it,
+    options: shuffle(opts.concat([it.abbr]).map(function(v){ return {v:v, ok:v===it.abbr}; })), answer:it.abbr};
+}
+function qAbbrMean(it, pool){ // 看缩略选意思（cn 已本地化）
+  var opts = abbrDistractors(it, pool).map(function(x){ return x.cn; });
+  return {type:"choice", kind:"a2m", item:it,
+    options: shuffle(opts.concat([it.cn]).map(function(v){ return {v:v, ok:v===it.cn}; })), answer:it.cn};
+}
+function qTrap(all){ // 陷阱题：哪个不是缩略语（答案恒为陷阱词）
+  var trap = all.filter(function(x){ return x.trap; })[0];
+  var opts = sample(all.filter(function(x){ return !x.trap; }), 3).map(function(x){ return x.abbr; });
+  return {type:"choice", kind:"trap", item:trap,
+    options: shuffle(opts.concat([trap.abbr]).map(function(v){ return {v:v, ok:v===trap.abbr}; })), answer:trap.abbr};
+}
 
 /* ---------------- level definitions ---------------- */
 /* 五十音 = 一行一关（关内平假名+片假名一起学一起考）× 10 行 + 易认错 / 浊音・拗音 /
-   外来语 / BOSS，共 14 关。行关 items() 返回该行「每音一条」的平假名条目（mate=片假名），
+   外来语 / BOSS，共 14 关；其后追加专题关第 15 关「日本缩略语猜猜猜」（abbr）。行关 items() 返回该行「每音一条」的平假名条目（mate=片假名），
    测试组题时再展开成平片全形态（见 buildSteps 的 row 分支）。 */
 var GOJUON_ROWS = [
   ["あ行","A Row"],["か行","K Row"],["さ行","S Row"],["た行","T Row"],["な行","N Row"],
@@ -400,6 +460,8 @@ function gojuonLevels(){
   lv.push({id:14, boss:true, items:function(){
       return allKanaH.concat(allKanaK).concat(dakutenItems(), yoonItems(), loanItems());
     }});
+  lv.push({id:15, abbr:true, title:"日本缩略语猜猜猜", titleEn:"Japanese Abbreviations Quiz",
+    sub:"专题关 · 16 个词", subEn:"Special · 16 words", items:abbrItems});
   return lv;
 }
 function n5Levels(){
@@ -686,6 +748,18 @@ function buildSteps(zone, lv){
     sample(items, 3).forEach(function(it){ steps.push({type:"trace", item:it}); });
     return steps;
   }
+  if(lv.abbr){
+    // 专题关：16 张学卡（测试模式会被 startLevel 滤掉）+ 约 14 题：
+    // 看缩略选全称 ×6 / 看全称选缩略 ×4 / 看缩略选意思 ×3 / 陷阱题 ×1
+    var aAll = abbrItems(), aReal = aAll.filter(function(x){ return !x.trap; });
+    aAll.forEach(function(it){ steps.push({type:"learn", item:it}); });
+    var qsa = [];
+    sample(aReal, 6).forEach(function(it){ qsa.push(qAbbrFull(it, aReal)); });
+    sample(aReal, 4).forEach(function(it){ qsa.push(qFullAbbr(it, aReal)); });
+    sample(aReal, 3).forEach(function(it){ qsa.push(qAbbrMean(it, aReal)); });
+    qsa.push(qTrap(aAll));
+    return steps.concat(shuffle(qsa));
+  }
   // row level（一行一关）：items 是该行「每音一条」的平假名条目（mate=片假名）；
   // 测试展开成平片全形态出题，核心是同行平片互认，平片题量大致各半。
   var sounds = items;
@@ -732,6 +806,7 @@ function buildLearnSteps(zone, lv){
   // 学习模式：只有学卡，顺序浏览
   if(lv.boss) return [];
   if(lv.kanji) return lv.items().map(function(e){ return {type:"learn", item:e}; });
+  if(lv.abbr) return abbrItems().map(function(it){ return {type:"learn", item:it}; });
   if(lv.words) return locWordItems(lv.items()).map(function(it){ return {type:"learn", item:it}; });
   if(lv.confusable) return D.gojuon.confusables.map(function(g){ return {type:"learn", item:{groupCard:g}}; });
   if(lv.grouped){
@@ -879,6 +954,18 @@ function learnCardInner(it){
       '<button class="spk" data-say="' + esc(it.word) + '">' + esc(gt("listen_btn")) + '</button>' +
       '<div class="sent">' + rubyHtml(it.sentence) + '<span class="cn">' + esc(e2 ? e2.sentence : it.sentenceCn) + '</span></div>';
   }
+  if(it.isAbbr){ // 缩略语学卡：正面缩略语大字，点开翻面看全称（汉字带 ruby 注音）+ 释义
+    var fullHtml = it.trap
+      ? '<div class="romaji" style="font-size:24px;">' + esc(it.abbr) + '</div>' +
+        '<div class="ex" style="color:#C2452D; font-weight:700;">' + esc(gt("abbr_trap_note")) + '</div>'
+      : '<div class="romaji" style="font-size:24px;">' + (it.segs ? rubyHtml(it.segs) : esc(it.full)) + '</div>';
+    return '<div class="big word">' + esc(it.abbr) + '</div>' +
+      '<button class="spk" data-say="' + esc(it.audio) + '">' + esc(gt("listen_btn")) + '</button>' +
+      '<div><button class="btn ghost" data-flip="1" style="margin-top:10px;">' + esc(gt("abbr_flip")) + '</button></div>' +
+      '<div id="abbr-back" style="display:none; margin-top:12px;">' +
+      '<div class="ex" style="color:var(--faint);">' + esc(gt("abbr_full_label")) + '</div>' + fullHtml +
+      '<div class="ex">' + esc(it.cn) + '</div></div>';
+  }
   if(it.isWord){ // loanword (cn already localized in locWordItems)
     return '<div class="big word">' + esc(it.disp) + '</div>' +
       '<div class="ex">' + esc(it.cn) + '</div>' +
@@ -910,6 +997,15 @@ function renderLearn(st){
     '</div>' + nav;
   Array.prototype.forEach.call(body.querySelectorAll("[data-say]"), function(b){
     b.addEventListener("click", function(){ playJP(b.getAttribute("data-say")); });
+  });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-flip]"), function(b){
+    b.addEventListener("click", function(){
+      var back = document.getElementById("abbr-back");
+      if(!back) return;
+      var open = back.style.display !== "none";
+      back.style.display = open ? "none" : "";
+      b.textContent = open ? gt("abbr_flip") : gt("abbr_back");
+    });
   });
   $("btn-next-step").addEventListener("click", advance);
   var pv = $("btn-prev-step");
@@ -943,6 +1039,10 @@ function choicePrompt(st){
   if(st.kind === "read") return '<div class="q-tip">' + esc(gt("q_read")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.word) + '</div></div>';
   if(st.kind === "word") return '<div class="q-tip">' + esc(gt("q_word", {r: it.reading})) + '</div><div class="q-prompt"><div class="qread">' + esc(it.reading) + '</div></div>';
   if(st.kind === "mean") return '<div class="q-tip">' + esc(gt("q_mean")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.disp) + '</div><button class="spk" id="q-hint">' + esc(gt("listen_btn")) + '</button></div>';
+  if(st.kind === "a2f") return '<div class="q-tip">' + esc(gt("q_a2f")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.abbr) + '</div><button class="spk" id="q-hint">' + esc(gt("listen_btn")) + '</button></div>';
+  if(st.kind === "f2a") return '<div class="q-tip">' + esc(gt("q_f2a")) + '</div><div class="q-prompt"><div class="qbig word">' + (it.segs ? rubyHtml(it.segs) : esc(it.full)) + '</div></div>';
+  if(st.kind === "a2m") return '<div class="q-tip">' + esc(gt("q_mean")) + '</div><div class="q-prompt"><div class="qbig word">' + esc(it.abbr) + '</div><button class="spk" id="q-hint">' + esc(gt("listen_btn")) + '</button></div>';
+  if(st.kind === "trap") return '<div class="q-tip">' + esc(gt("q_trap")) + '</div><div class="q-prompt"><div class="qbig">🤔</div></div>';
   return "";
 }
 function altForm(st){
@@ -965,12 +1065,17 @@ function altForm(st){
     var ws = locWordItems(loanItems());
     alt = st.kind === "mean" ? qListenWord(it, ws.map(function(w){return w.disp;})) : qMean(it, ws.map(function(w){return w.cn;}));
   }
+  else if(st.kind === "a2f") alt = qFullAbbr(it, abbrReal());
+  else if(st.kind === "f2a") alt = qAbbrFull(it, abbrReal());
+  else if(st.kind === "a2m") alt = qAbbrFull(it, abbrReal());
+  else if(st.kind === "trap") alt = qAbbrMean(it, abbrItems()); // 陷阱题回炉：改考陷阱词本身的意思
   if(alt) alt.requeue = true;
   return alt;
 }
 function renderChoice(st){
   var body = $("play-body");
-  var small = (st.kind === "read" || st.kind === "word" || st.kind === "mean" || st.kind === "listenword");
+  var small = (st.kind === "read" || st.kind === "word" || st.kind === "mean" || st.kind === "listenword" ||
+               st.kind === "a2f" || st.kind === "f2a" || st.kind === "a2m" || st.kind === "trap");
   body.innerHTML =
     '<div class="qtimer" id="qtimer"><div class="qtimer-track"><i id="qtimer-fill"></i></div><div class="qtimer-num" id="qtimer-num">5</div></div>' +
     choicePrompt(st) +
