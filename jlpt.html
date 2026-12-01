@@ -104,6 +104,27 @@ border:1px solid var(--line); background:var(--surface); border-radius:999px; pa
 }
 .chip b{ color:var(--accent);}
 
+/* ---------- version selector ---------- */
+.version-banner{ margin-top:22px; border:1.5px solid #d97706; background:var(--amber-soft); border-radius:12px; padding:12px 16px; font-size:14px; line-height:1.6; color:var(--ink); font-weight:600;}
+.version-head{ margin:20px 0 8px; font-size:13px; font-weight:900; letter-spacing:.06em; color:var(--ink-2);}
+.version-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+@media (max-width:560px){.version-row{ grid-template-columns:1fr;}}
+.version-card{
+text-align:left; border:1.5px solid var(--line); background:var(--surface); border-radius:12px;
+padding:13px 15px; cursor:pointer; font:inherit; color:var(--ink);
+display:flex; flex-direction:column; gap:5px; min-height:64px;
+transition:border-color.15s, background.15s;
+}
+.version-card.active{ border-color:var(--accent); background:var(--accent-soft);}
+.ver-top{ display:flex; align-items:center; gap:9px; flex-wrap:wrap;}
+.ver-name{ font-family:"Shippori Mincho B1",serif; font-size:19px; font-weight:800; line-height:1.2;}
+.version-card.active .ver-name{ color:var(--accent);}
+.ver-badge{ font-size:11px; font-weight:900; letter-spacing:.04em; border-radius:999px; padding:2.5px 10px; white-space:nowrap;}
+.ver-badge.cur{ background:var(--teal-soft); color:var(--teal);}
+.ver-badge.soon{ background:#d97706; color:#fff;}
+.ver-sub{ font-size:12.5px; color:var(--ink-2); font-weight:600;}
+.version-notice{ margin-top:12px; border:1.5px dashed #d97706; background:var(--amber-soft); color:var(--ink-2); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.65;}
+
 /* ---------- level tabs ---------- */
 .level-row{ display:flex; gap:8px; margin:26px 0 18px; flex-wrap:wrap;}
 .level-btn{
@@ -278,6 +299,32 @@ border-radius:10px; padding:8px 18px; font:inherit; font-weight:800; font-size:1
 }
 .promo button:hover{ background:var(--ink); color:var(--bg);}
 
+/* ---------- big link hub ---------- */
+.hub-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+@media (max-width:840px){.hub-grid{ grid-template-columns:1fr;}}
+.hub-card{
+display:block; text-decoration:none; color:#191c22;
+background:#ffd34d; border:3px solid #191c22; border-radius:16px;
+padding:24px 22px 22px; box-shadow:7px 7px 0 #191c22;
+transition:transform .12s ease, box-shadow .12s ease;
+}
+.hub-card:hover{ transform:translate(-2px,-2px); box-shadow:9px 9px 0 #191c22;}
+.hub-card:active{ transform:translate(2px,2px); box-shadow:3px 3px 0 #191c22;}
+.hub-card:focus-visible{ outline:3px solid var(--accent); outline-offset:3px;}
+.hub-kicker{
+display:inline-block; font-size:11.5px; font-weight:900; letter-spacing:.08em;
+background:#191c22; color:#ffd34d; border-radius:6px; padding:3px 10px; margin-bottom:12px;
+}
+.hub-title{
+font-family:"Shippori Mincho B1","Noto Serif SC",serif; font-weight:800;
+font-size:clamp(26px,4.5vw,34px); line-height:1.2; margin:0 0 8px;
+}
+.hub-sub{ margin:0 0 18px; font-size:15px; font-weight:600; line-height:1.6; color:#3d3423;}
+.hub-cta{
+display:inline-block; background:#c8391f; color:#fff; font-weight:900; font-size:15px;
+border:2.5px solid #191c22; border-radius:999px; padding:9px 20px;
+box-shadow:3px 3px 0 #191c22;
+}
 footer{ margin-top:52px; border-top:1px solid var(--line); padding-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.7;}
 footer a{ color:var(--ink-2);}
 footer .foot-brand{ display:flex; align-items:center; gap:9px; margin-top:10px; color:var(--ink-2); font-weight:800;}
@@ -322,8 +369,18 @@ body[data-lang="en"] span.zh{ display:none;}
 <span class="chip"><span class="zh">官方合格线 + 分项基准点判定</span><span class="en">Official pass marks + section minimums</span></span>
 <span class="chip"><span class="zh">答题卡式逐题填选项 1–4</span><span class="en">Answer-sheet entry, question by question</span></span>
 <span class="chip"><span class="zh">标准答案预计</span><span class="en">Answer key expected</span> <b>12/8</b> <span class="zh">录入后自动对答案</span><span class="en">— auto-grading once in</span></span>
+<span class="chip" id="versionChip"></span>
 </div>
 </header>
+
+<div class="version-banner" role="note">
+<span class="zh">📣 预告：<b>2026年12月版</b>将于 <b>12 月 8 日</b>左右、样题答案公布后更新上线；现在可选的是 <b>2026年7月版</b>（现行版）。</span>
+<span class="en">📣 Coming soon: the <b>December 2026</b> edition goes live around <b>Dec 8</b>, once the sample answers are published. The <b>July 2026</b> edition is the current one.</span>
+</div>
+
+<div class="version-head"><span class="zh">考试版本 · 先选版本，再选级别</span><span class="en">Exam edition · pick an edition, then a level</span></div>
+<div class="version-row" id="versionRow" role="group" aria-label="Exam edition"></div>
+<div class="version-notice" id="versionNotice" style="display:none"></div>
 
 <div class="level-row" id="levelRow" role="tablist" aria-label="JLPT level"></div>
 
@@ -420,6 +477,44 @@ body[data-lang="en"] span.zh{ display:none;}
 <div class="promo-grid" id="promoGrid"></div>
 </section>
 
+<section class="section" aria-label="Hana Nihongo links">
+<h2><span class="zh">估完分，接着学日语</span><span class="en">Done estimating? Keep learning</span></h2>
+<p class="lead">
+<span class="zh">下面两个大入口，整张卡片都能点：一个去闯关练日语，一个回阿花日语主页看课程。</span>
+<span class="en">Two big links below — the whole card is tappable: one takes you to the challenge game, the other to the Hana Nihongo homepage.</span>
+</p>
+<div class="hub-grid">
+<a class="hub-card" href="https://sweetpigywt.github.io/hana-pack/" target="_blank" rel="noopener">
+<div class="zh">
+<span class="hub-kicker">免费 · 游戏化学习</span>
+<div class="hub-title">阿花日语闯关</div>
+<p class="hub-sub">免费玩闯关学日语，五十音到N5一关一关过</p>
+<span class="hub-cta">点这里进入 →</span>
+</div>
+<div class="en">
+<span class="hub-kicker">FREE · GAME-BASED LEARNING</span>
+<div class="hub-title">Hana Nihongo Quest</div>
+<p class="hub-sub">Play &amp; Learn — clear levels from kana to N5, free</p>
+<span class="hub-cta">Tap to open →</span>
+</div>
+</a>
+<a class="hub-card" href="https://sweetpigywt.github.io/wendyjapanese/" target="_blank" rel="noopener">
+<div class="zh">
+<span class="hub-kicker">课程 · 老师介绍 · 报名</span>
+<div class="hub-title">阿花日语主页</div>
+<p class="hub-sub">看课程、老师介绍和报名方式</p>
+<span class="hub-cta">点这里进入 →</span>
+</div>
+<div class="en">
+<span class="hub-kicker">COURSES · TEACHER · JOIN</span>
+<div class="hub-title">Hana Nihongo Homepage</div>
+<p class="hub-sub">Courses, teacher profile &amp; how to join</p>
+<span class="hub-cta">Tap to open →</span>
+</div>
+</a>
+</div>
+</section>
+
 <footer>
 <p>
 <span class="zh">说明：本工具为非官方估分，依据 JLPT 官方公布的合格线与分项基准点（总分 180 分制）按正确率换算。JLPT 实际成绩采用量表分计算，同一正确率在不同场次的得分可能不同，本工具结果仅供考后参考，不能替代官方成绩（官方成绩以日本国际交流基金会 / 日本国际教育支援协会公布为准）。各大問题数为常见题量预设，可按实际考场情况修改。</span>
@@ -439,11 +534,14 @@ body[data-lang="en"] span.zh{ display:none;}
 <script>
 // ---------------- Data: pass marks & question groups (大問) ----------------
 var PASS = { N1: 100, N2: 90, N3: 95, N4: 90, N5: 80 };
-// 标准答案键（占位，尚未录入）：每级一份扁平数组，与该级题目顺序一一对应，每题填 1–4。
-// 2026-12-01 时全部为空 = 未发布；预计 12 月 8 日左右样题答案公布后录入。
-// 录入后 keyPublished() 返回 true，页面自动逐题比对学生选项与答案键并按官方规则估分。
-var ANSWER_KEY = { N1: [], N2: [], N3: [], N4: [], N5: [] };
-function keyPublished(lv){ var k = ANSWER_KEY[lv] || []; for (var i = 0; i < k.length; i++){ if (k[i] >= 1 && k[i] <= 4) return true; } return false; }
+// 标准答案键（占位，尚未录入）：按「版本 → 级别」存放，每级一份扁平数组，与该级题目顺序一一对应，每题填 1–4。
+// 2026-07 与 2026-12 两版目前都为空 = 未发布。12 月 8 日左右 12 月场答案公布后，只填 "2026-12" 那一份。
+// 某版本某级录入后 keyPublished() 对该版本返回 true，页面自动逐题比对学生选项与答案键并按官方规则估分。
+var ANSWER_KEYS = {
+"2026-07": { N1: [], N2: [], N3: [], N4: [], N5: [] },
+"2026-12": { N1: [], N2: [], N3: [], N4: [], N5: [] }
+};
+function keyPublished(lv){ var k = ((ANSWER_KEYS[version] || {})[lv]) || []; for (var i = 0; i < k.length; i++){ if (k[i] >= 1 && k[i] <= 4) return true; } return false; }
 var PAPERS = {
 A: [ { zh: "第一卷 · 语言知识＋阅读", en: "Paper 1 · Language Knowledge + Reading" },
      { zh: "第二卷 · 听力", en: "Paper 2 · Listening" } ],
@@ -590,6 +688,10 @@ MONDAI[lv].groups.forEach(function(g){ g.items.forEach(function(it){ KEY_OFFSET[
 
 var I18N = {
 zh: {
+verCurrent: "现行版", verCurrentSub: "当前可选版本，答题卡可直接填写保存",
+verSoon: "预告", verSoonSub: "预告 · 12月8日答案公布后更新上线",
+decNotice: "🔔 预告提示：你选的是「2026年12月版」。本版的标准答案预计 12 月 8 日左右公布，届时录入答案键后才会开放逐题对答案估分 —— 现在还不能按本版出分，不要当成已可用。你可以先按 2026 年 12 月这场考试把答题卡填好：本版进度单独保存在 12 月版名下，不会和 7 月版串版；答案一到，打开本页就会自动对答案。",
+versionChipLabel: "当前版本",
 totalLabel: "题数", accLabel: "正确率", subtotal: "小计",
 modeSheet: "🗒 答题卡 · 填选项", modeSelf: "自评模式 ○×?（临时参考）",
 keyBanner: "标准答案键尚未录入：样题答案预计 12 月 8 日左右公布，录入后本页会自动逐题对答案、按官方合格线估分。现在先把答题卡填好 —— 进度自动保存在这台设备上，刷新不丢，之后不用重填。",
@@ -623,7 +725,7 @@ adviceWeak: function(name, acc){ return "最弱分项：<b>" + name + "</b>（�
 adviceStrong: "各分项比较均衡，没有明显短板。等成绩期间可以开始接触下一级的内容，或者把这次的错题整理成错题本 —— 通过之后回头看，错题就是最好的复习材料。",
 copied: "已复制 ✓", copy: "复制文案",
 shareText: function(d){
-return "📊 我的 JLPT " + d.level + " 估分结果\n预估总分：" + d.total + " / 180（合格线 " + d.pass + " 分）\n" +
+return "📊 我的 JLPT " + d.level + " 估分结果（" + d.versionName + "）\n预估总分：" + d.total + " / 180（合格线 " + d.pass + " 分）\n" +
 d.sections.map(function(s){ return "· " + s.name + "：" + s.est + "/" + s.max; }).join("\n") +
 "\n判定：" + d.verdict + "\n你也来估一下？用阿花日语的 JLPT 估分小程序，按大問逐项填，N1–N5 都能估。";
 },
@@ -633,6 +735,10 @@ return "分项基准点：每项 19/60（语言知识 · 阅读 · 听力）";
 }
 },
 en: {
+verCurrent: "Current", verCurrentSub: "The current edition — fill in and save your answer sheet now",
+verSoon: "Coming soon", verSoonSub: "Coming Dec 8 — live once the answers are published",
+decNotice: "🔔 Heads-up: you've selected the December 2026 edition. Its answer key is expected around Dec 8; grading opens only once the key is entered — this edition is not usable for scoring yet. You can still fill in your answer sheet for the December 2026 sitting now: this edition's progress is saved separately from the July edition, and the moment the key lands, opening this page grades you automatically.",
+versionChipLabel: "Edition",
 totalLabel: "Questions", accLabel: "Accuracy", subtotal: "Subtotal",
 modeSheet: "🗒 Answer sheet · mark options", modeSelf: "Self-check ○×? (rough reference)",
 keyBanner: "The answer key isn't in yet: sample answers are expected around Dec 8. Once entered, this page grades every question automatically against the official pass marks. Fill in your answer sheet now — your progress auto-saves on this device, so there's nothing to re-enter later.",
@@ -666,7 +772,7 @@ adviceWeak: function(name, acc){ return "Weakest section: <b>" + name + "</b> (~
 adviceStrong: "Your sections are fairly balanced, with no obvious weak spot. While waiting for results, start sampling the next level's material, or turn this test's mistakes into an error notebook — after you pass, those mistakes are your best review material.",
 copied: "Copied ✓", copy: "Copy post",
 shareText: function(d){
-return "📊 My JLPT " + d.level + " score estimate\nEstimated total: " + d.total + " / 180 (pass mark: " + d.pass + ")\n" +
+return "📊 My JLPT " + d.level + " score estimate (" + d.versionName + ")\nEstimated total: " + d.total + " / 180 (pass mark: " + d.pass + ")\n" +
 d.sections.map(function(s){ return "· " + s.name + ": " + s.est + "/" + s.max; }).join("\n") +
 "\nVerdict: " + d.verdict + "\nEstimate yours too — Hana Nihongo's JLPT score estimator, filled in by question group, N1–N5 covered.";
 },
@@ -702,17 +808,33 @@ en: "POV: you just walked out of the JLPT and you're doing mental math in the ha
 // ---------------- State ----------------
 var lang = "zh";
 var level = "N2";
-var state = {}; // level -> flat array of { total, correct, marks[], open, mode }
+// 考试版本：2026-07 为现行版（默认选中），2026-12 为预告版（12/8 答案公布后上线）
+var VERSIONS = [
+{ id: "2026-07", zh: "2026年7月版", en: "July 2026", status: "current" },
+{ id: "2026-12", zh: "2026年12月版", en: "December 2026", status: "upcoming" }
+];
+var version = "2026-07";
+function versionName(){
+var v = VERSIONS.filter(function(x){ return x.id === version; })[0] || VERSIONS[0];
+return lang === "zh" ? v.zh : v.en;
+}
+function freshState(){ // level -> flat array of { total, correct, marks[], answers[], open, mode }
+var st = {};
 Object.keys(MONDAI).forEach(function(lv){
-state[lv] = [];
+st[lv] = [];
 MONDAI[lv].groups.forEach(function(g){
 g.items.forEach(function(it){
 var marks = []; for (var i = 0; i < it.n; i++) marks.push(null);
 var ans = []; for (var k = 0; k < it.n; k++) ans.push(null);
-state[lv].push({ total: it.n, correct: 0, marks: marks, answers: ans, open: false, mode: "num" });
+st[lv].push({ total: it.n, correct: 0, marks: marks, answers: ans, open: false, mode: "num" });
 });
 });
 });
+return st;
+}
+// 每个版本一份独立 state，切换版本不串数据
+var states = { "2026-07": freshState(), "2026-12": freshState() };
+var state = states[version];
 var touched = false;
 var viewMode = "sheet"; // "sheet" = 答题卡（主入口） | "self" = ○×? 自评（临时参考）
 var scoreSource = "self"; // compute() 每次按答案键是否已录入刷新： "key" | "self"
@@ -726,35 +848,33 @@ return { f: f, t: tot };
 function selfTouched(lv){
 return state[lv].some(function(s){ return s.correct > 0 || s.marks.some(function(m){ return m !== null; }); });
 }
-// 每项答对数：答案键已录入时逐题比对学生选项与 ANSWER_KEY，否则用自评数据
+// 每项答对数：当前版本答案键已录入时逐题比对学生选项与 ANSWER_KEYS[version]，否则用自评数据
 function itemCorrect(lv, idx, s){
 if (scoreSource === "key"){
-var k = ANSWER_KEY[lv] || []; var off = KEY_OFFSET[lv][idx]; var c = 0;
+var k = ((ANSWER_KEYS[version] || {})[lv]) || []; var off = KEY_OFFSET[lv][idx]; var c = 0;
 for (var j = 0; j < s.total; j++){ var kv = k[off + j]; if (kv >= 1 && kv <= 4 && s.answers[j] === kv) c++; }
 return c;
 }
 return effC(s);
 }
-// 答题卡进度本地保存（本设备，刷新不丢）
+// 答题卡进度本地保存（本设备，刷新不丢）：按版本分别存，7 月版与 12 月版互不串版
 function saveProgress(){
 try {
-var data = { level: level, levels: {} };
-Object.keys(state).forEach(function(lv){
-data.levels[lv] = state[lv].map(function(s){ return { total: s.total, answers: s.answers, correct: s.correct, marks: s.marks, mode: s.mode }; });
+var data = { version: version, level: level, byVersion: {} };
+Object.keys(states).forEach(function(v){
+data.byVersion[v] = {};
+Object.keys(states[v]).forEach(function(lv){
+data.byVersion[v][lv] = states[v][lv].map(function(s){ return { total: s.total, answers: s.answers, correct: s.correct, marks: s.marks, mode: s.mode }; });
 });
-localStorage.setItem("jlpt-gufen-v2", JSON.stringify(data));
+});
+localStorage.setItem("jlpt-gufen-v3", JSON.stringify(data));
 } catch (e) {}
 }
-function loadProgress(){
-try {
-var raw = localStorage.getItem("jlpt-gufen-v2");
-if (!raw) return;
-var data = JSON.parse(raw);
-if (!data || !data.levels) return;
-Object.keys(data.levels).forEach(function(lv){
-if (!state[lv] || !Array.isArray(data.levels[lv])) return;
-data.levels[lv].forEach(function(sv, i){
-var s = state[lv][i];
+function applySavedLevels(levels, target){
+Object.keys(levels).forEach(function(lv){
+if (!target[lv] || !Array.isArray(levels[lv])) return;
+levels[lv].forEach(function(sv, i){
+var s = target[lv][i];
 if (!s || !sv) return;
 if (sv.total >= 1 && sv.total <= 99) s.total = sv.total;
 s.answers = [];
@@ -765,7 +885,28 @@ for (var m = 0; m < s.total; m++){ var mv = Array.isArray(sv.marks) ? sv.marks[m
 if (sv.mode === "q" || sv.mode === "num") s.mode = sv.mode;
 });
 });
+}
+function loadProgress(){
+try {
+var raw = localStorage.getItem("jlpt-gufen-v3");
+if (raw){
+var data = JSON.parse(raw);
+if (data && data.byVersion){
+Object.keys(data.byVersion).forEach(function(v){
+if (states[v]) applySavedLevels(data.byVersion[v], states[v]);
+});
+if (data.version && states[data.version]){ version = data.version; state = states[version]; }
 if (data.level && state[data.level]) level = data.level;
+return;
+}
+}
+// 旧版（v2，无版本区分）存量进度：并入现行版 2026-07，不丢数据
+var old = localStorage.getItem("jlpt-gufen-v2");
+if (!old) return;
+var od = JSON.parse(old);
+if (!od || !od.levels) return;
+applySavedLevels(od.levels, states["2026-07"]);
+if (od.level && state[od.level]) level = od.level;
 } catch (e) {}
 }
 loadProgress();
@@ -774,6 +915,31 @@ function t(){ return I18N[lang]; }
 function $(id){ return document.getElementById(id); }
 function effC(s){ if (s.mode === "q") return s.marks.filter(function(m){ return m === "o"; }).length; return s.correct; }
 function effU(s){ if (s.mode === "q") return s.marks.filter(function(m){ return m === "q"; }).length; return 0; }
+
+// ---------------- Render: version selector ----------------
+function renderVersions(){
+var row = $("versionRow"); row.innerHTML = "";
+VERSIONS.forEach(function(v){
+var b = document.createElement("button");
+b.type = "button";
+b.className = "version-card" + (v.id === version ? " active" : "");
+b.setAttribute("aria-pressed", v.id === version ? "true" : "false");
+var badge = v.status === "current"
+? '<span class="ver-badge cur">' + t().verCurrent + "</span>"
+: '<span class="ver-badge soon">' + t().verSoon + "</span>";
+b.innerHTML = '<span class="ver-top"><span class="ver-name">' + (lang === "zh" ? v.zh : v.en) + "</span>" + badge + "</span>" +
+'<span class="ver-sub">' + (v.status === "current" ? t().verCurrentSub : t().verSoonSub) + "</span>";
+b.addEventListener("click", function(){
+if (version !== v.id){ version = v.id; state = states[version]; renderAll(); }
+});
+row.appendChild(b);
+});
+var notice = $("versionNotice");
+if (version === "2026-12"){ notice.textContent = t().decNotice; notice.style.display = ""; }
+else { notice.textContent = ""; notice.style.display = "none"; }
+var chip = $("versionChip");
+if (chip) chip.innerHTML = t().versionChipLabel + " <b>" + versionName() + "</b>";
+}
 
 // ---------------- Render: level tabs & pass cards ----------------
 function renderLevels(){
@@ -1055,9 +1221,9 @@ verdict = t().verdictFail; cls = "fail"; note = t().noteFailSection(failedSecs[0
 verdict = t().verdictFail; cls = "fail"; note = t().noteFail(-margin);
 }
 if (hasEst && scoreSource === "self"){ verdict = t().selfPrefix + verdict; note = note + t().selfNoteSuffix; }
-lastResult = { level: level, total: total, pass: passMark, sections: secs, verdict: verdict.replace(/^[^\w\u4e00-\u9fff]+/, "") };
+lastResult = { level: level, versionName: versionName(), total: total, pass: passMark, sections: secs, verdict: verdict.replace(/^[^\w\u4e00-\u9fff]+/, "") };
 
-$("resultSub").textContent = t().resultSub(level, passMark);
+$("resultSub").textContent = versionName() + " · " + t().resultSub(level, passMark);
 var tp = $("topProgress");
 if (tp){
 tp.querySelector(".progress-fill").style.width = (filled.t ? filled.f / filled.t * 100 : 0) + "%";
@@ -1195,7 +1361,7 @@ renderParts(); compute();
 $("langZh").addEventListener("click", function(){ setLang("zh"); });
 $("langEn").addEventListener("click", function(){ setLang("en"); });
 
-function renderAll(){ renderLevels(); syncModeBtns(); renderParts(); renderPromos(); compute(); }
+function renderAll(){ renderVersions(); renderLevels(); syncModeBtns(); renderParts(); renderPromos(); compute(); }
 renderAll();
 </script>
 </body>
