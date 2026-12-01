@@ -177,6 +177,27 @@ cursor:pointer; display:grid; place-items:center; padding:0; line-height:1;
 .qcell.q{ border-color:#d97706; background:var(--amber-soft); color:var(--amber); font-size:15px;}
 .qsum{ font-size:12px; color:var(--ink-2); font-weight:700; margin-top:8px;}
 
+/* ---------- answer sheet ---------- */
+.progress-strip{ display:flex; align-items:center; gap:14px; border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:12px 16px; margin:0 0 18px; box-shadow:var(--shadow); flex-wrap:wrap;}
+.progress-main{ display:flex; align-items:center; gap:12px; flex:1 1 220px; min-width:0;}
+.progress-track{ flex:1; height:10px; border-radius:99px; background:var(--line); overflow:hidden; min-width:80px;}
+.progress-fill{ height:100%; width:0; background:#f2b93c; border-radius:99px; transition:width .35s ease;}
+.progress-text{ font-size:13px; font-weight:800; white-space:nowrap;}
+.progress-text b{ color:var(--accent); font-size:15px;}
+.clear-all-btn{ border:1px solid var(--line); background:var(--surface-2); color:var(--ink-2); border-radius:999px; font:inherit; font-size:12px; font-weight:800; padding:5px 13px; cursor:pointer; min-height:32px; white-space:nowrap;}
+.key-notice{ border:1.5px dashed #d97706; background:var(--amber-soft); color:var(--ink-2); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.6; margin-bottom:14px;}
+.mode-toggle{ display:flex; gap:8px; margin-bottom:6px; flex-wrap:wrap;}
+.mode-toggle button{ border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:999px; font:inherit; font-size:13px; font-weight:800; padding:7px 16px; cursor:pointer; min-height:38px;}
+.mode-toggle button.active{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent);}
+.sheet-rows{ display:grid; gap:5px; margin-top:10px;}
+.qrow{ display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+.qnum{ width:30px; flex:none; font-size:12.5px; font-weight:800; color:var(--ink-3); text-align:right; padding-right:2px;}
+.bubble{ width:38px; height:38px; min-height:38px; border-radius:50%; border:2px solid var(--line); background:var(--surface); color:var(--ink-2); font:inherit; font-size:14px; font-weight:800; cursor:pointer; display:grid; place-items:center; padding:0; transition:background .12s, border-color .12s, transform .08s;}
+.bubble:hover{ border-color:var(--ink-3);}
+.bubble:active{ transform:scale(.93);}
+.bubble.sel{ background:var(--ink); border-color:var(--ink); color:var(--bg);}
+.sheet-hint{ font-size:12px; color:var(--ink-3); flex:1 1 180px;}
+
 /* ---------- result ---------- */
 .result-card{ position:sticky; top:14px;}
 @media (max-width:840px){.result-card{ position:static;}}
@@ -292,26 +313,40 @@ body[data-lang="en"] span.zh{ display:none;}
 <span class="en">Just took the JLPT?<br />Estimate your score <span class="accent">right now.</span></span>
 </h1>
 <p>
-<span class="zh">对完答案别只数对了几道 —— JLPT 是量表分（满分 180），还要过每个分项的基准点。下面按你这场考试的真实大問拆好了，凭记忆逐项填入答对数，立刻看到预估总分、合格判定和最该补的那一项。</span>
-<span class="en">Counting correct answers isn't enough — the JLPT uses scaled scores out of 180, and you must clear a minimum in every section. Below is the real question-group （大問） breakdown for your level: fill in your correct answers from memory and instantly see your estimated total, pass verdict, and weakest section.</span>
+<span class="zh">JLPT 是量表分（满分 180），还要过每个分项的基准点，光数对几道没用。下面按真实大問排好了答题卡：凭记忆把你当时选的选项（1–4）逐题点进去，先存好；标准答案预计 12 月 8 日左右公布、录入后，本页会自动逐题对答案，给出预估总分、合格判定和最该补的那一项。</span>
+<span class="en">Counting correct answers isn't enough — the JLPT uses scaled scores out of 180, and you must clear a minimum in every section. Below is an answer sheet laid out by the real question groups （大問）: tap in the option (1–4) you chose for each question from memory and save it now. Once the answer key is published (expected around Dec 8) and entered, this page grades every question automatically and shows your estimated total, pass verdict, and weakest section.</span>
 </p>
 <div class="hero-meta">
 <span class="chip"><span class="zh">覆盖</span><span class="en">Levels</span> <b>N1 · N2 · N3 · N4 · N5</b></span>
 <span class="chip"><span class="zh">满分</span><span class="en">Total</span> <b>180</b></span>
 <span class="chip"><span class="zh">官方合格线 + 分项基准点判定</span><span class="en">Official pass marks + section minimums</span></span>
-<span class="chip"><span class="zh">支持逐题 ○ × ? 回忆填入</span><span class="en">Per-question ○ × ? recall mode</span></span>
+<span class="chip"><span class="zh">答题卡式逐题填选项 1–4</span><span class="en">Answer-sheet entry, question by question</span></span>
+<span class="chip"><span class="zh">标准答案预计</span><span class="en">Answer key expected</span> <b>12/8</b> <span class="zh">录入后自动对答案</span><span class="en">— auto-grading once in</span></span>
 </div>
 </header>
 
 <div class="level-row" id="levelRow" role="tablist" aria-label="JLPT level"></div>
 
+<div class="progress-strip" id="topProgress">
+<div class="progress-main">
+<div class="progress-track"><div class="progress-fill"></div></div>
+<div class="progress-text"></div>
+</div>
+<button type="button" class="clear-all-btn" id="clearAllBtn"><span class="zh">清空本级答题卡</span><span class="en">Clear this level's sheet</span></button>
+</div>
+
 <div class="grid">
 <section class="card" aria-label="Estimator inputs">
-<h2><span class="zh">按大問逐项填入（凭记忆）</span><span class="en">Fill in by question group (from memory)</span></h2>
+<h2><span class="zh">答题卡 · 填入你当时选的选项</span><span class="en">Answer sheet · mark the options you chose</span></h2>
 <p class="sub">
-<span class="zh">每一行是一个大問：直接用 ＋／－ 填答对数就行；想记得更细，点「逐题填」展开，凭记忆逐题点 ○对 / ×错 / ?不确定 —— 点选会自动汇总成该项答对数，?不确定会算进估分浮动区间。每项题数是常见题量，你这场不同可以直接改。</span>
-<span class="en">Each row is one question group （大問）: just enter your correct count with ＋／－. For finer recall, tap "Per question" and mark each question ○ right / × wrong / ? unsure from memory — taps auto-sum into the group's correct count, and ? marks widen the estimate range. Question counts are the usual presets; edit them if your test differed.</span>
+<span class="zh">每个大問是一张答题卡区块：一题一行，点选你当时选的那个选项气泡（1–4），点中即填涂，可改选、再点一次可清除。每项题数是常见题量，你这场不同可以直接改，题格数量会跟着变。填入进度自动保存在这台设备上。</span>
+<span class="en">Each question group （大問） is one answer-sheet block: one row per question — tap the option bubble (1–4) you chose at the test. Tap again to clear, change anytime. Question counts are the usual presets; edit a count and the rows adjust. Your progress auto-saves on this device.</span>
 </p>
+<div class="key-notice" id="keyNotice"></div>
+<div class="mode-toggle" role="group" aria-label="Entry mode">
+<button type="button" id="modeSheet" class="active"></button>
+<button type="button" id="modeSelf"></button>
+</div>
 <div id="parts"></div>
 </section>
 
@@ -326,7 +361,7 @@ body[data-lang="en"] span.zh{ display:none;}
 </svg>
 <div class="dial-center">
 <div class="score" id="totalScore">0</div>
-<div class="of"><span class="zh">预估总分 / 180</span><span class="en">ESTIMATED / 180</span></div>
+<div class="of" id="dialOf"><span class="zh">预估总分 / 180</span><span class="en">ESTIMATED / 180</span></div>
 <div class="range" id="totalRange"></div>
 </div>
 </div>
@@ -404,6 +439,11 @@ body[data-lang="en"] span.zh{ display:none;}
 <script>
 // ---------------- Data: pass marks & question groups (大問) ----------------
 var PASS = { N1: 100, N2: 90, N3: 95, N4: 90, N5: 80 };
+// 标准答案键（占位，尚未录入）：每级一份扁平数组，与该级题目顺序一一对应，每题填 1–4。
+// 2026-12-01 时全部为空 = 未发布；预计 12 月 8 日左右样题答案公布后录入。
+// 录入后 keyPublished() 返回 true，页面自动逐题比对学生选项与答案键并按官方规则估分。
+var ANSWER_KEY = { N1: [], N2: [], N3: [], N4: [], N5: [] };
+function keyPublished(lv){ var k = ANSWER_KEY[lv] || []; for (var i = 0; i < k.length; i++){ if (k[i] >= 1 && k[i] <= 4) return true; } return false; }
 var PAPERS = {
 A: [ { zh: "第一卷 · 语言知识＋阅读", en: "Paper 1 · Language Knowledge + Reading" },
      { zh: "第二卷 · 听力", en: "Paper 2 · Listening" } ],
@@ -542,9 +582,26 @@ g.items.forEach(function(it){ FLAT[lv].push({ gi: gi, bucket: g.bucket, jp: it.j
 });
 });
 
+var KEY_OFFSET = {};
+Object.keys(MONDAI).forEach(function(lv){
+KEY_OFFSET[lv] = []; var off = 0;
+MONDAI[lv].groups.forEach(function(g){ g.items.forEach(function(it){ KEY_OFFSET[lv].push(off); off += it.n; }); });
+});
+
 var I18N = {
 zh: {
 totalLabel: "题数", accLabel: "正确率", subtotal: "小计",
+modeSheet: "🗒 答题卡 · 填选项", modeSelf: "自评模式 ○×?（临时参考）",
+keyBanner: "标准答案键尚未录入：样题答案预计 12 月 8 日左右公布，录入后本页会自动逐题对答案、按官方合格线估分。现在先把答题卡填好 —— 进度自动保存在这台设备上，刷新不丢，之后不用重填。",
+filledOf: function(f, tot){ return "已填 <b>" + f + "</b> / " + tot + " 题"; },
+clearItem: "清除本组",
+bubbleHint: "点气泡选你当时选的选项，再点一次清除，可随时改选。",
+keyVerdict: "⏳ 先存答题卡，答案公布后自动估分",
+keyNote: "标准答案预计 12 月 8 日左右录入。在那之前这里不硬算分数：你填的每个选项都保存在本设备，答案一到，打开本页就会逐题比对出估分。",
+keyAdvice: "趁记忆还新鲜，把每个大問你选的选项都填进答题卡（实在想不起的可以先空着，之后能改）。答案录入后本页自动对答案，你不用重填。想先要个粗略参考，切到上方「自评模式 ○×?」凭记忆自评。",
+selfPrefix: "自评参考 · ",
+selfNoteSuffix: "（答案公布前的自评参考，非按标准答案对出的分数。）",
+dialOfFilled: function(tot){ return "已填题目 / 共 " + tot + " 题"; },
 perQ: "逐题填 ○×?", collapse: "收起",
 legend: "点小格切换：○ 答对 · × 答错 · ? 不确定（再点一次取消）。? 不确定的题不计入答对，但会算进估分浮动区间。",
 qsum: function(o, x, q){ return "已标记：○ 对 " + o + " · × 错 " + x + " · ? 不确定 " + q; },
@@ -577,6 +634,17 @@ return "分项基准点：每项 19/60（语言知识 · 阅读 · 听力）";
 },
 en: {
 totalLabel: "Questions", accLabel: "Accuracy", subtotal: "Subtotal",
+modeSheet: "🗒 Answer sheet · mark options", modeSelf: "Self-check ○×? (rough reference)",
+keyBanner: "The answer key isn't in yet: sample answers are expected around Dec 8. Once entered, this page grades every question automatically against the official pass marks. Fill in your answer sheet now — your progress auto-saves on this device, so there's nothing to re-enter later.",
+filledOf: function(f, tot){ return "Filled <b>" + f + "</b> / " + tot; },
+clearItem: "Clear group",
+bubbleHint: "Tap the bubble for the option you chose; tap again to clear. You can change it anytime.",
+keyVerdict: "⏳ Save your sheet now — auto-grading when the key lands",
+keyNote: "The answer key is expected around Dec 8. Until then there's no hard score here: every option you enter is saved on this device, and the moment the key is in, opening this page grades you question by question.",
+keyAdvice: "While your memory is fresh, fill in the option you chose for every question (leave truly forgotten ones blank — you can edit later). Once the key is entered, this page grades automatically; no re-entry needed. For a rough estimate meanwhile, switch to \"Self-check ○×?\" above.",
+selfPrefix: "Self-check · ",
+selfNoteSuffix: " (A pre-key self-assessment — not graded against the official key.)",
+dialOfFilled: function(tot){ return "QUESTIONS FILLED / " + tot; },
 perQ: "Per question ○×?", collapse: "Close",
 legend: "Tap a cell to cycle: ○ right · × wrong · ? unsure (tap again to clear). ? questions don't count as correct, but they widen the estimate range.",
 qsum: function(o, x, q){ return "Marked: ○ right " + o + " · × wrong " + x + " · ? unsure " + q; },
@@ -640,12 +708,67 @@ state[lv] = [];
 MONDAI[lv].groups.forEach(function(g){
 g.items.forEach(function(it){
 var marks = []; for (var i = 0; i < it.n; i++) marks.push(null);
-state[lv].push({ total: it.n, correct: 0, marks: marks, open: false, mode: "num" });
+var ans = []; for (var k = 0; k < it.n; k++) ans.push(null);
+state[lv].push({ total: it.n, correct: 0, marks: marks, answers: ans, open: false, mode: "num" });
 });
 });
 });
 var touched = false;
+var viewMode = "sheet"; // "sheet" = 答题卡（主入口） | "self" = ○×? 自评（临时参考）
+var scoreSource = "self"; // compute() 每次按答案键是否已录入刷新： "key" | "self"
 var groupTotalNodes = [];
+
+function filledStats(lv){
+var f = 0, tot = 0;
+state[lv].forEach(function(s){ tot += s.total; s.answers.forEach(function(a){ if (a !== null && a !== undefined) f++; }); });
+return { f: f, t: tot };
+}
+function selfTouched(lv){
+return state[lv].some(function(s){ return s.correct > 0 || s.marks.some(function(m){ return m !== null; }); });
+}
+// 每项答对数：答案键已录入时逐题比对学生选项与 ANSWER_KEY，否则用自评数据
+function itemCorrect(lv, idx, s){
+if (scoreSource === "key"){
+var k = ANSWER_KEY[lv] || []; var off = KEY_OFFSET[lv][idx]; var c = 0;
+for (var j = 0; j < s.total; j++){ var kv = k[off + j]; if (kv >= 1 && kv <= 4 && s.answers[j] === kv) c++; }
+return c;
+}
+return effC(s);
+}
+// 答题卡进度本地保存（本设备，刷新不丢）
+function saveProgress(){
+try {
+var data = { level: level, levels: {} };
+Object.keys(state).forEach(function(lv){
+data.levels[lv] = state[lv].map(function(s){ return { total: s.total, answers: s.answers, correct: s.correct, marks: s.marks, mode: s.mode }; });
+});
+localStorage.setItem("jlpt-gufen-v2", JSON.stringify(data));
+} catch (e) {}
+}
+function loadProgress(){
+try {
+var raw = localStorage.getItem("jlpt-gufen-v2");
+if (!raw) return;
+var data = JSON.parse(raw);
+if (!data || !data.levels) return;
+Object.keys(data.levels).forEach(function(lv){
+if (!state[lv] || !Array.isArray(data.levels[lv])) return;
+data.levels[lv].forEach(function(sv, i){
+var s = state[lv][i];
+if (!s || !sv) return;
+if (sv.total >= 1 && sv.total <= 99) s.total = sv.total;
+s.answers = [];
+for (var j = 0; j < s.total; j++){ var a = Array.isArray(sv.answers) ? sv.answers[j] : null; s.answers.push(a >= 1 && a <= 4 ? a : null); }
+if (typeof sv.correct === "number") s.correct = Math.max(0, Math.min(s.total, sv.correct));
+s.marks = [];
+for (var m = 0; m < s.total; m++){ var mv = Array.isArray(sv.marks) ? sv.marks[m] : null; s.marks.push(mv === "o" || mv === "x" || mv === "q" ? mv : null); }
+if (sv.mode === "q" || sv.mode === "num") s.mode = sv.mode;
+});
+});
+if (data.level && state[data.level]) level = data.level;
+} catch (e) {}
+}
+loadProgress();
 
 function t(){ return I18N[lang]; }
 function $(id){ return document.getElementById(id); }
@@ -699,7 +822,7 @@ gdiv.innerHTML = html;
 groupTotalNodes[gi] = gdiv.querySelector('[data-gt="' + gi + '"]');
 g.items.forEach(function(it){
 var idx = flatIdx++;
-gdiv.appendChild(buildItem(it, idx));
+gdiv.appendChild(viewMode === "sheet" ? buildSheetItem(it, idx) : buildItem(it, idx));
 });
 box.appendChild(gdiv);
 });
@@ -795,13 +918,87 @@ sync();
 return div;
 }
 
+// ---------------- Answer sheet item （答题卡区块） ----------------
+function buildSheetItem(it, idx){
+var s = state[level][idx];
+var div = document.createElement("div"); div.className = "item sheet-item";
+div.innerHTML =
+'<div class="item-head"><div class="item-name">' + it.jp +
+'<span class="desc">' + (lang === "zh" ? it.zh : it.en) + '</span></div>' +
+'<div class="item-acc"><span data-role="prog"></span></div></div>' +
+'<div class="sheet-rows"></div>' +
+'<div class="item-controls">' +
+'<label class="total-edit">' + t().totalLabel + ' <input type="number" min="1" max="99" /></label>' +
+'<span class="sheet-hint">' + t().bubbleHint + '</span>' +
+'<button type="button" class="expand-btn clear-btn"></button>' +
+'</div>';
+var rows = div.querySelector(".sheet-rows");
+var progEl = div.querySelector('[data-role="prog"]');
+var totalInput = div.querySelector('input[type="number"]');
+var clearBtn = div.querySelector(".clear-btn");
+clearBtn.textContent = t().clearItem;
+function paintRow(row, i){
+var btns = row.querySelectorAll(".bubble");
+for (var b = 0; b < btns.length; b++) btns[b].classList.toggle("sel", s.answers[i] === b + 1);
+}
+function buildRows(){
+rows.innerHTML = "";
+for (var i = 0; i < s.total; i++){
+(function(i){
+var row = document.createElement("div"); row.className = "qrow";
+var num = document.createElement("span"); num.className = "qnum"; num.textContent = i + 1;
+row.appendChild(num);
+for (var v = 1; v <= 4; v++){
+(function(v){
+var b = document.createElement("button");
+b.type = "button"; b.className = "bubble"; b.textContent = v;
+b.setAttribute("aria-label", "Q" + (i + 1) + " option " + v);
+b.addEventListener("click", function(){
+s.answers[i] = s.answers[i] === v ? null : v;
+touched = true;
+paintRow(row, i); syncProg(); compute();
+});
+row.appendChild(b);
+})(v);
+}
+rows.appendChild(row);
+paintRow(row, i);
+})(i);
+}
+}
+function syncProg(){
+var f = 0;
+s.answers.forEach(function(a){ if (a !== null && a !== undefined) f++; });
+progEl.innerHTML = t().filledOf(f, s.total);
+totalInput.value = s.total;
+}
+totalInput.addEventListener("change", function(){
+var v = parseInt(totalInput.value, 10);
+if (v >= 1 && v <= 99){
+s.total = v;
+while (s.answers.length < v) s.answers.push(null);
+s.answers.length = v;
+if (s.correct > v) s.correct = v;
+touched = true;
+buildRows(); syncProg(); compute();
+} else totalInput.value = s.total;
+});
+clearBtn.addEventListener("click", function(){
+s.answers = s.answers.map(function(){ return null; });
+buildRows(); syncProg(); compute();
+});
+buildRows();
+syncProg();
+return div;
+}
+
 // ---------------- Compute ----------------
 function aggBucket(lv, bucket){
 var c = 0, tot = 0, unc = 0;
 FLAT[lv].forEach(function(f, i){
 if (f.bucket === bucket){
 var s = state[lv][i];
-tot += s.total; c += effC(s); unc += effU(s);
+tot += s.total; c += itemCorrect(lv, i, s); unc += scoreSource === "key" ? 0 : effU(s);
 }
 });
 return { c: c, tot: tot, unc: unc, ratio: tot ? c / tot : 0, ratioHi: tot ? (c + unc) / tot : 0 };
@@ -827,6 +1024,9 @@ return [
 
 var lastResult = null;
 function compute(){
+scoreSource = keyPublished(level) ? "key" : "self";
+var filled = filledStats(level);
+var hasEst = scoreSource === "key" ? true : selfTouched(level);
 var secs = sectionsFor(level);
 var total = secs.reduce(function(a, s){ return a + s.est; }, 0);
 var hiRaw = secs.reduce(function(a, s){ return a + s.rawHi; }, 0);
@@ -837,9 +1037,9 @@ var failedSecs = secs.filter(function(s){ return s.est < s.min; });
 var tightSecs = secs.filter(function(s){ return s.est >= s.min && s.est - s.min < 4; });
 var margin = total - passMark;
 var verdict, cls, note;
-if (!touched){
-verdict = lang === "zh" ? "先填入答对题数 👆" : "Enter your answers first 👆";
-cls = "borderline"; note = "";
+if (!hasEst){
+verdict = t().keyVerdict;
+cls = "borderline"; note = t().keyNote;
 } else if (failedSecs.length === 0 && margin >= 0){
 if (margin >= 10 && tightSecs.length === 0){ verdict = t().verdictPass; cls = "pass"; note = t().notePass(margin); }
 else { verdict = t().verdictBorder; cls = "borderline"; note = t().notePassTight; }
@@ -854,21 +1054,47 @@ verdict = t().verdictFail; cls = "fail"; note = t().noteFailSection(failedSecs[0
 } else {
 verdict = t().verdictFail; cls = "fail"; note = t().noteFail(-margin);
 }
+if (hasEst && scoreSource === "self"){ verdict = t().selfPrefix + verdict; note = note + t().selfNoteSuffix; }
 lastResult = { level: level, total: total, pass: passMark, sections: secs, verdict: verdict.replace(/^[^\w\u4e00-\u9fff]+/, "") };
 
 $("resultSub").textContent = t().resultSub(level, passMark);
-$("totalScore").textContent = total;
+var tp = $("topProgress");
+if (tp){
+tp.querySelector(".progress-fill").style.width = (filled.t ? filled.f / filled.t * 100 : 0) + "%";
+tp.querySelector(".progress-text").innerHTML = t().filledOf(filled.f, filled.t);
+}
+$("dialOf").textContent = hasEst ? (lang === "zh" ? "预估总分 / 180" : "ESTIMATED / 180") : t().dialOfFilled(filled.t);
+$("totalScore").textContent = hasEst ? total : filled.f;
 var lo = Math.max(0, total - flexBase);
 var hi = Math.min(180, Math.round(hiRaw) + flexBase);
-$("totalRange").textContent = touched ? t().range(lo, hi) + (uncTotal > 0 ? t().uncNote(uncTotal) : "") : "";
+$("totalRange").textContent = hasEst ? t().range(lo, hi) + (uncTotal > 0 ? t().uncNote(uncTotal) : "") : "";
 var circ = 515.2;
 var prog = $("dialProg");
-prog.style.strokeDashoffset = circ * (1 - total / 180);
+prog.style.strokeDashoffset = circ * (1 - (hasEst ? total / 180 : (filled.t ? filled.f / filled.t : 0)));
 prog.style.stroke = cls === "pass" ? "var(--teal)" : cls === "fail" ? "var(--accent)" : "#d97706";
 var v = $("verdict"); v.textContent = verdict; v.className = "verdict " + cls;
 $("verdictNote").textContent = note;
 
 var bars = $("secBars"); bars.innerHTML = "";
+if (!hasEst){
+var bucketNames = (level === "N4" || level === "N5")
+? [["lkr", t().secNames.lkR], ["listening", t().secNames.listening]]
+: [["lk", t().secNames.lk], ["reading", t().secNames.reading], ["listening", t().secNames.listening]];
+bucketNames.forEach(function(bn){
+var bf = 0, bt = 0;
+FLAT[level].forEach(function(f, i){
+if (f.bucket === bn[0]){
+bt += state[level][i].total;
+state[level][i].answers.forEach(function(a){ if (a !== null && a !== undefined) bf++; });
+}
+});
+var d = document.createElement("div"); d.className = "sec-bar";
+d.innerHTML =
+'<div class="row"><span>' + bn[1] + '</span><span class="min">' + t().filledOf(bf, bt) + "</span></div>" +
+'<div class="bar"><div class="fill" style="width:' + (bt ? bf / bt * 100 : 0) + '%;background:#f2b93c"></div></div>';
+bars.appendChild(d);
+});
+} else {
 secs.forEach(function(s){
 var ok = s.est >= s.min;
 var fillCls = ok ? (s.est - s.min < 4 ? "mid" : "") : "low";
@@ -877,27 +1103,33 @@ d.innerHTML =
 '<div class="row"><span>' + s.name + '</span><span class="min">' + t().secMeta(s.est, s.max, s.min) + "</span></div>" +
 '<div class="bar"><div class="fill ' + fillCls + '" style="width:' + (s.est / s.max * 100) + '%"></div>' +
 '<div class="minmark" style="left:calc(' + (s.min / s.max * 100) + '% - 1px)"></div></div>' +
-'<div class="sec-status ' + (ok ? "ok" : "ng") + '">' + (touched ? (ok ? t().secOk : t().secNg) : "") + "</div>";
+'<div class="sec-status ' + (ok ? "ok" : "ng") + '">' + (ok ? t().secOk : t().secNg) + "</div>";
 bars.appendChild(d);
 });
+}
 
 // group subtotals
 MONDAI[level].groups.forEach(function(g, gi){
 if (!groupTotalNodes[gi]) return;
 var c = 0, tot = 0;
 FLAT[level].forEach(function(f, i){
-if (f.gi === gi){ c += effC(state[level][i]); tot += state[level][i].total; }
+if (f.gi === gi){
+tot += state[level][i].total;
+if (viewMode === "sheet"){ state[level][i].answers.forEach(function(a){ if (a !== null && a !== undefined) c++; }); }
+else c += effC(state[level][i]);
+}
 });
-groupTotalNodes[gi].innerHTML = t().subtotal + " <b>" + c + "</b> / " + tot;
+groupTotalNodes[gi].innerHTML = viewMode === "sheet" ? t().filledOf(c, tot) : t().subtotal + " <b>" + c + "</b> / " + tot;
 });
 
 var adv = $("advice");
-if (!touched){ adv.innerHTML = t().adviceEmpty; }
+if (!hasEst){ adv.innerHTML = t().keyAdvice; }
 else {
 var weakest = secs.slice().sort(function(a, b){ return a.ratio - b.ratio; })[0];
 if (weakest.ratio >= 0.75 && failedSecs.length === 0) adv.innerHTML = t().adviceStrong;
 else adv.innerHTML = t().adviceWeak(weakest.name, Math.round(weakest.ratio * 100));
 }
+saveProgress();
 }
 
 // ---------------- Promo kit ----------------
@@ -947,10 +1179,23 @@ $("langZh").classList.toggle("active", l === "zh");
 $("langEn").classList.toggle("active", l === "en");
 renderAll();
 }
+function syncModeBtns(){
+$("modeSheet").classList.toggle("active", viewMode === "sheet");
+$("modeSelf").classList.toggle("active", viewMode === "self");
+$("modeSheet").textContent = t().modeSheet;
+$("modeSelf").textContent = t().modeSelf;
+$("keyNotice").textContent = t().keyBanner;
+}
+$("modeSheet").addEventListener("click", function(){ viewMode = "sheet"; syncModeBtns(); renderParts(); compute(); });
+$("modeSelf").addEventListener("click", function(){ viewMode = "self"; syncModeBtns(); renderParts(); compute(); });
+$("clearAllBtn").addEventListener("click", function(){
+state[level].forEach(function(s){ s.answers = s.answers.map(function(){ return null; }); });
+renderParts(); compute();
+});
 $("langZh").addEventListener("click", function(){ setLang("zh"); });
 $("langEn").addEventListener("click", function(){ setLang("en"); });
 
-function renderAll(){ renderLevels(); renderParts(); renderPromos(); compute(); }
+function renderAll(){ renderLevels(); syncModeBtns(); renderParts(); renderPromos(); compute(); }
 renderAll();
 </script>
 </body>
