@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;}
-body{font-family:"PingFang SC","PingFang TC","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif; color:var(--ink); background:#FFF7F9; font-size:16px; line-height:1.6;}
+body{font-family:"PingFang SC","PingFang TC","Hiragino Sans","Hiragino Kaku Gothic ProN","Microsoft YaHei UI","Microsoft YaHei","Yu Gothic UI","Yu Gothic","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans SC",sans-serif; color:var(--ink); background:#FFF7F9; font-size:16px; line-height:1.6;}
 img{max-width:100%;}
 button,input,textarea,select{font-family:inherit;}
 .hidden{display:none !important;}
@@ -473,7 +473,7 @@ zh: {
   err_generic:"出错了：{e}",
   login_checking:"正在验证…", login_empty:"请先输入密码。", net_err:"网络不太顺，请稍后重试。",
   ch_open_fail:"这一章暂时打不开，请稍后重试。",
-  game_card_suffix:" · 闯关版", game_card_ss:"多邻国式闯关：14 关 · 点按发音 · 描红 · 毕业考",
+  game_card_suffix:" · 闯关版", game_card_ss:"多邻国式闯关：15 关 · 点按发音 · 描红 · 毕业考",
   n5_card_tt:"汉字 Quiz 闯关 · N5", n5_card_ss:"全部 N5 汉字 102 字 · 每关 10 题 · 看词选读音 · 区尾 BOSS 考",
   chnote_line:"📖 本章正文暂为中文版",
   score_my:"我的积分", board_btn:"🏆 排行榜", board_title:"🏆 排行榜"
@@ -516,7 +516,7 @@ en: {
   err_generic:"Something went wrong: {e}",
   login_checking:"Checking…", login_empty:"Please enter your code first.", net_err:"Network hiccup — please try again in a moment.",
   ch_open_fail:"This chapter won't open right now — please try again.",
-  game_card_suffix:" · Game Mode", game_card_ss:"Duolingo-style levels: 14 stages · tap-to-hear audio · tracing · final exam",
+  game_card_suffix:" · Game Mode", game_card_ss:"Duolingo-style levels: 15 stages · tap-to-hear audio · tracing · final exam",
   n5_card_tt:"Kanji Quiz Challenge · N5", n5_card_ss:"All 102 N5 kanji · 10 questions per level · pick the reading · BOSS exam at the end",
   chnote_line:"📖 Chapter text is in Chinese for now",
   score_my:"My points", board_btn:"🏆 Leaderboard", board_title:"🏆 Leaderboard"
@@ -759,8 +759,8 @@ setInterval(updateStatus, 60000);
   if(saved) doLogin(saved, true).then(function(ok){ if(!ok) show("view-home"); });
 })();
 </script>
-<script src="game-data.js?v=20261201f"></script>
-<script src="n5-en.js?v=20261201f"></script>
-<script src="game.js?v=20261201f"></script>
+<script src="game-data.js?v=20261201g"></script>
+<script src="n5-en.js?v=20261201g"></script>
+<script src="game.js?v=20261201g"></script>
 </body>
 </html>
