@@ -92,6 +92,11 @@ h2.sect{font-size:19px; margin:26px 0 10px;}
 .qrcell .qt{font-weight:700; margin-top:6px; font-size:14px;}
 .note{color:var(--sub); font-size:13.5px; line-height:1.7;}
 .footer{text-align:center; color:var(--faint); font-size:12.5px; margin-top:34px; line-height:1.8;}
+.jlpt-tool{display:block; text-decoration:none; background:var(--yellow); border:3px solid #141414; border-radius:18px; padding:18px 16px; margin-top:16px; text-align:center; box-shadow:5px 5px 0 #141414; color:#141414;}
+.jlpt-tool:active{transform:translate(2px,2px); box-shadow:3px 3px 0 #141414;}
+.jlpt-tool .jt{font-size:26px; font-weight:900; letter-spacing:1px; line-height:1.25;}
+.jlpt-tool .js{font-size:14px; font-weight:700; margin-top:5px; line-height:1.55;}
+.jlpt-tool .jb{display:inline-block; background:#E60012; color:#fff; border-radius:999px; padding:8px 22px; font-weight:900; font-size:15px; margin-top:11px;}
 
 /* ---------- reader ---------- */
 .reader-head{display:flex; align-items:center; gap:10px; margin:6px 0 12px;}
@@ -330,6 +335,12 @@ h2.sect{font-size:19px; margin:26px 0 10px;}
       <div id="login-msg" class="msg"></div>
     </div>
 
+    <a class="jlpt-tool" href="jlpt.html">
+      <div class="jt" data-i18n="jlpt_h">🎯 JLPT 估分</div>
+      <div class="js" data-i18n="jlpt_s">N1-N5｜考完凭记忆逐题填，马上算出过没过</div>
+      <div class="jb" data-i18n="jlpt_btn">开始估分 →</div>
+    </a>
+
     <h2 class="sect" data-i18n="sect_catalog">资料包目录（登录后学习）</h2>
     <div id="catalog-public" class="cat"></div>
 
@@ -476,7 +487,8 @@ zh: {
   game_card_suffix:" · 闯关版", game_card_ss:"多邻国式闯关：15 关 · 点按发音 · 描红 · 毕业考",
   n5_card_tt:"汉字 Quiz 闯关 · N5", n5_card_ss:"全部 N5 汉字 102 字 · 每关 10 题 · 看词选读音 · 区尾 BOSS 考",
   chnote_line:"📖 本章正文暂为中文版",
-  score_my:"我的积分", board_btn:"🏆 排行榜", board_title:"🏆 排行榜"
+  score_my:"我的积分", board_btn:"🏆 排行榜", board_title:"🏆 排行榜",
+  jlpt_h:"🎯 JLPT 估分", jlpt_s:"N1-N5｜考完凭记忆逐题填，马上算出过没过", jlpt_btn:"开始估分 →"
 },
 en: {
   doc_title:"Hana Nihongo · Full Japanese Pack (Web)", brand:"Hana Nihongo", brand_sub:"Beginner-friendly · Japanese made simple",
@@ -519,7 +531,8 @@ en: {
   game_card_suffix:" · Game Mode", game_card_ss:"Duolingo-style levels: 15 stages · tap-to-hear audio · tracing · final exam",
   n5_card_tt:"Kanji Quiz Challenge · N5", n5_card_ss:"All 102 N5 kanji · 10 questions per level · pick the reading · BOSS exam at the end",
   chnote_line:"📖 Chapter text is in Chinese for now",
-  score_my:"My points", board_btn:"🏆 Leaderboard", board_title:"🏆 Leaderboard"
+  score_my:"My points", board_btn:"🏆 Leaderboard", board_title:"🏆 Leaderboard",
+  jlpt_h:"🎯 JLPT Score Estimator", jlpt_s:"N1–N5 · Fill in each question from memory right after the exam — see instantly if you pass", jlpt_btn:"Estimate my score →"
 }};
 var LANG = "zh";
 try{ LANG = localStorage.getItem("hana_lang") === "en" ? "en" : "zh"; }catch(e){}
