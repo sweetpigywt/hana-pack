@@ -41,6 +41,9 @@ zh: {
   match_tip_words:"把单词和意思配成一对（点左边，再点右边）",
   match_tip_kana:"把假名和它的读音配成一对（点左边，再点右边）",
   match_done:"全部配对成功！",
+  match_review:"这几对没配上，先记一下正确答案：",
+  res_low_note:"正确率低于 50%，这一关还没吃透 — 先去学习模式把卡片过一遍，再回来打会顺很多。",
+  btn_study:"📚 先去学习复习", btn_study_boss:"📚 回地图复习前面的关",
   trace_tip:"用手指跟着浅色的字描一遍：{d}（{r}）— 笔顺：先横后竖、先左后右",
   trace_clear:"清除重描", trace_done:"描好了 →",
   res_gojuon_boss_t:"五十音毕业啦！",
@@ -50,7 +53,7 @@ zh: {
   res_boss_fail_t:"就差一点点",
   res_boss_fail_d:"BOSS 考正确率 {p}%（需要 80%）。回地图把前面几关再刷一遍，回来一定能过。",
   res_pass_t:"过关啦！",
-  res_pass_d:"选择题正确率 {p}%{extra}。", res_pass_extra:"，配对错了 {n} 次",
+  res_pass_d:"本关正确率 {p}%{extra}。", res_pass_extra:"，配对错了 {n} 次",
   res_score:"本关得分 {s} 分（答题 {q} + 星级奖 {b}{boss}）",
   res_score_boss:" + BOSS 通关奖 {b}",
   res_new_record:" · 🎉 新纪录！", res_total:"<br>我的总积分：{t} 分",
@@ -90,6 +93,9 @@ en: {
   match_tip_words:"Match each word with its meaning (tap left, then right)",
   match_tip_kana:"Match each kana with its reading (tap left, then right)",
   match_done:"All matched!",
+  match_review:"These pairs didn't match up — here are the right answers:",
+  res_low_note:"Under 50% — this level hasn't sunk in yet. Run through the cards in Learn mode first, then come back and it'll feel much easier.",
+  btn_study:"📚 Review in Learn mode first", btn_study_boss:"📚 Back to the map to review",
   trace_tip:"Trace the pale character with your finger: {d} ({r}) — stroke order: horizontal before vertical, left before right",
   trace_clear:"Clear", trace_done:"Done →",
   res_gojuon_boss_t:"You graduated from Kana!",
@@ -99,7 +105,7 @@ en: {
   res_boss_fail_t:"So close!",
   res_boss_fail_d:"BOSS score {p}% (you need 80%). Replay a few earlier levels and come back — you've got this.",
   res_pass_t:"Level cleared!",
-  res_pass_d:"Quiz accuracy {p}%{extra}.", res_pass_extra:", {n} matching mistakes",
+  res_pass_d:"Level accuracy {p}%{extra}.", res_pass_extra:", {n} matching mistakes",
   res_score:"Level score: {s} pts (quiz {q} + star bonus {b}{boss})",
   res_score_boss:" + BOSS bonus {b}",
   res_new_record:" · 🎉 New record!", res_total:"<br>My total: {t} pts",
@@ -897,7 +903,7 @@ function startLevel(zone, lvId, mode){
   var steps = mode === "learn" ? buildLearnSteps(zone, lv)
     : buildSteps(zone, lv).filter(function(s){ return s.type !== "learn"; });
   run = {zone:zone, lv:lv, mode:mode, steps:steps, idx:0, score:0,
-         choiceTotal:0, choiceFirst:0, matchErr:0, requeued:{}, done:false, stepAnswered:false};
+         choiceTotal:0, choiceFirst:0, matchErr:0, matchTotal:0, matchFirst:0, requeued:{}, done:false, stepAnswered:false};
   $("play-lvname").textContent = lt(lv).title + (mode === "learn" ? " · " + gt("mode_learn") : "");
   syncPlayScore(false);
   show("view-play");
@@ -1146,10 +1152,36 @@ function renderMatch(st){
     '</div><div class="match-col">' +
     rights.map(function(p, i){ return '<button class="mbtn small" data-side="r" data-i="' + i + '">' + esc(p.r) + '</button>'; }).join("") +
     '</div></div><div class="feedback" id="fb"></div>';
-  var selL = null, hit = 0;
+  // 防试错规则（2026-12-02 用户反馈：旧版选错只是抖一下、左边保持选中，
+  // 可以挨个点右边靠排除法试出答案 = 变相泄题）：
+  // 1) 每对只有第一次点对才算「首答正确」，计入成绩；试错配上的不算分。
+  // 2) 选错立刻取消左边选中，必须重新选左边，不能按住一对挨个试。
+  // 3) 同一对错 2 次直接判错锁定（左右两块置灰标红），本步结束时公布正确答案复习。
+  var selL = null, donePairs = 0, firstTry = 0, counted = false;
+  var wrongs = {}, missed = [];
+  function keyOf(p){ return p.l + "||" + p.r; }
+  function markFail(btn){
+    btn.classList.add("fail");
+    btn.style.background = "#FDE8EC"; btn.style.color = "#B04A68";
+    btn.style.opacity = "0.72"; btn.style.cursor = "default"; btn.style.boxShadow = "none";
+  }
+  function stepDone(){
+    if(!counted){ counted = true; run.matchTotal += st.pairs.length; run.matchFirst += firstTry; }
+    var fb = $("fb");
+    if(missed.length){
+      fb.className = "feedback ng";
+      fb.innerHTML = esc(gt("match_review")) + "<br>" +
+        missed.map(function(p){ return esc(p.l) + " = " + esc(p.r); }).join(" · ") +
+        '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
+    } else {
+      fb.className = "feedback ok";
+      fb.innerHTML = esc(gt("match_done")) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
+    }
+    $("fb-next").addEventListener("click", advance);
+  }
   Array.prototype.forEach.call(body.querySelectorAll(".mbtn"), function(btn){
     btn.addEventListener("click", function(){
-      if(btn.classList.contains("hit")) return;
+      if(btn.classList.contains("hit") || btn.classList.contains("fail")) return;
       var side = btn.getAttribute("data-side"), idx = parseInt(btn.getAttribute("data-i"), 10);
       if(side === "l"){
         Array.prototype.forEach.call(body.querySelectorAll('.mbtn[data-side="l"]'), function(b){ b.classList.remove("sel"); });
@@ -1159,23 +1191,35 @@ function renderMatch(st){
         return;
       }
       if(!selL) return;
-      var rp = rights[idx];
+      var rp = rights[idx], key = keyOf(selL.pair), lb = selL.btn, pairObj = selL.pair;
       if(rp.l === selL.pair.l && rp.r === selL.pair.r){
-        btn.classList.add("hit"); selL.btn.classList.add("hit"); selL.btn.classList.remove("sel");
+        btn.classList.add("hit"); lb.classList.add("hit"); lb.classList.remove("sel");
         // 配对成功也不念读音（仍在做题过程中），成功反馈只用 pop 音效
         SFX.pop();
-        selL = null; hit++;
-        if(hit >= st.pairs.length){
-          var fb = $("fb");
-          fb.className = "feedback ok";
-          fb.innerHTML = esc(gt("match_done")) + '<button class="btn" id="fb-next">' + esc(gt("fb_continue")) + '</button>';
-          $("fb-next").addEventListener("click", advance);
-        }
+        if(!wrongs[key]) firstTry++;
+        selL = null; donePairs++;
+        if(donePairs >= st.pairs.length) stepDone();
       } else {
         run.matchErr++;
+        wrongs[key] = (wrongs[key] || 0) + 1;
         SFX.miss();
-        btn.classList.add("shake");
-        setTimeout(function(){ btn.classList.remove("shake"); }, 350);
+        btn.classList.add("shake"); lb.classList.add("shake");
+        var failNow = wrongs[key] >= 2;
+        if(failNow){ missed.push(selL.pair); }
+        setTimeout(function(){ btn.classList.remove("shake"); lb.classList.remove("shake"); }, 350);
+        lb.classList.remove("sel");
+        selL = null;
+        if(failNow){
+          // 判错锁定的是这一对本身：左块 + 与它真正对应的右块（不是刚误点的那个右块，
+          // 那个右块属于别的对，还要留给人家配）
+          markFail(lb);
+          Array.prototype.forEach.call(body.querySelectorAll('.mbtn[data-side="r"]'), function(b){
+            var j = parseInt(b.getAttribute("data-i"), 10);
+            if(rights[j] === pairObj) markFail(b);
+          });
+          donePairs++;
+          if(donePairs >= st.pairs.length) stepDone();
+        }
       }
     });
   });
@@ -1218,8 +1262,12 @@ function finishLevel(){
   if(!run) return;
   run.done = true;
   qtStop();
-  var acc = run.choiceTotal ? run.choiceFirst / run.choiceTotal : 1;
-  var raw = Math.max(0, acc - Math.min(0.15, run.matchErr * 0.03));
+  // 正确率 = 选择题首答 + 配对题首答，一起算（旧版配对错误不进正确率、
+  // 只在星级里最多扣 15%，靠试错刷配对几乎不影响成绩 — 2026-12-02 改）
+  var totItems = run.choiceTotal + (run.matchTotal || 0);
+  var totFirst = run.choiceFirst + (run.matchFirst || 0);
+  var acc = totItems ? totFirst / totItems : 1;
+  var raw = acc;
   var stars = raw >= 0.9 ? 3 : (raw >= 0.7 ? 2 : 1);
   var lv = run.lv, zone = run.zone;
   var passed = !lv.boss || acc >= 0.8;
@@ -1263,12 +1311,19 @@ function finishLevel(){
     '<div class="rstars">' + (passed ? starsStr(stars).split("").map(function(c){ return c === "★" ? "★" : '<span class="off">★</span>'; }).join("") : '<span class="off">★★★</span>') + '</div>' +
     '<h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
     '<p class="score-line">' + scoreLine + '</p>' +
+    (pct < 50 ? '<p class="score-line" style="color:#B04A68;">' + esc(gt("res_low_note")) + '</p>' : "") +
     (lv.boss && passed && zone === "gojuon" ? '<button class="btn big" id="btn-grad-next" style="margin-bottom:9px;">' + esc(gt("btn_grad_next")) + '</button>' : "") +
+    (pct < 50 ? '<button class="btn big" id="btn-result-study" style="margin-bottom:9px; background:#B04A68;">' + esc(gt(lv.boss ? "btn_study_boss" : "btn_study")) + '</button>' : "") +
     '<button class="btn big" id="btn-result-map" style="margin-bottom:9px;">' + esc(gt("btn_map")) + '</button>' +
     '<button class="btn ghost big" id="btn-result-retry">' + esc(gt("btn_retry")) + '</button></div>';
   $("pbar-fill").style.width = "100%";
   $("btn-result-map").addEventListener("click", function(){ var z = run.zone; run = null; window.openGameMap(z); });
   $("btn-result-retry").addEventListener("click", function(){ startLevel(run.zone, run.lv.id, "test"); });
+  var sb = $("btn-result-study");
+  if(sb) sb.addEventListener("click", function(){
+    if(run.lv.boss){ var z = run.zone; run = null; window.openGameMap(z); }
+    else startLevel(run.zone, run.lv.id, "learn");
+  });
   var gn = $("btn-grad-next");
   if(gn) gn.addEventListener("click", function(){ run = null; openChapter("kanji"); });
 }
