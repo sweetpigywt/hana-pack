@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>阿花日语闯关大冒险 | 阿花日语</title>
 <meta name="description" content="阿花日语闯关大冒险：五十音、汉字读音、近义词、语法、生活短句，边玩边学，一部手机全搞定。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#141414; --sub:#5A5348; --faint:#6E6656;
@@ -13,7 +16,7 @@
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;}
-body{font-family:"PingFang SC","PingFang TC","Hiragino Sans","Hiragino Kaku Gothic ProN","Microsoft YaHei UI","Microsoft YaHei","Yu Gothic UI","Yu Gothic","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans SC",sans-serif; color:var(--ink); background:#FFDE00; background-image:radial-gradient(rgba(20,20,20,.055) 1.2px, transparent 1.3px); background-size:22px 22px; font-size:16px; line-height:1.6;}
+body{font-family:"PingFang SC","PingFang TC","Hiragino Sans","Hiragino Kaku Gothic ProN","Microsoft YaHei UI","Microsoft YaHei","Yu Gothic UI","Yu Gothic","Noto Sans SC","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans SC",sans-serif; color:var(--ink); background:#FFDE00; background-image:radial-gradient(rgba(20,20,20,.055) 1.2px, transparent 1.3px); background-size:22px 22px; font-size:16px; line-height:1.6;}
 img{max-width:100%;}
 button,input,textarea,select{font-family:inherit;}
 .hidden{display:none !important;}
@@ -299,6 +302,11 @@ h2.sect{font-size:19px; margin:26px 0 10px;}
 .tabcard.on{background:var(--yellow);}
 .tabcard.on .ts{color:#141414;}
 @media (max-width:420px){ .tabcard .th{font-size:18px;} .tabcard .ts{font-size:11px;} }
+/* Chinese UI headings: one Simplified-Chinese webfont for the whole string, so
+   characters missing from Japanese system fonts (e.g. 关) no longer fall back
+   to a smaller/thinner font mid-word on Japanese Windows / Android. */
+.tabcard, .jlpt-tool, #view-home .hero h1, #view-jlpt .hub-title{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;}
+.tabcard-home{grid-column:1 / -1; text-decoration:none; background:var(--yellow);}
 
 /* ================= MANGA POP THEME (2026-12-01 reskin) =================
    Sampled from the Hana Nihongo homepage (wendyjapanese, manga-pop style 7):
@@ -761,6 +769,10 @@ box-shadow:3px 3px 0 #191c22;
     <div class="th" data-i18n="tab_jlpt_h">🎯 JLPT 估分</div>
     <div class="ts" data-i18n="tab_jlpt_s">N1-N3 · 凭记忆逐题估分</div>
   </button>
+  <a class="tabcard tabcard-home" href="https://sweetpigywt.github.io/wendyjapanese/" target="_blank" rel="noopener">
+    <div class="th" data-i18n="tab_home_h">🏠 阿花日语主页</div>
+    <div class="ts" data-i18n="tab_home_s">课程介绍 · 预约试听 · 认识阿花老师</div>
+  </a>
 </div>
 
 <div id="statusbar" class="statusbar hidden"><div id="status-in" class="status-in">
@@ -1953,7 +1965,7 @@ zh: {
   n5_card_tt:"汉字 Quiz 闯关 · N5", n5_card_ss:"全部 N5 汉字 102 字 · 每关 10 题 · 看词选读音 · 区尾 BOSS 考",
   chnote_line:"📖 本章正文暂为中文版",
   score_my:"我的积分", board_btn:"🏆 排行榜", board_title:"🏆 排行榜",
-  jlpt_h:"🎯 JLPT 估分", jlpt_s:"N1-N3｜考完凭记忆逐题填，马上算出过没过", jlpt_btn:"开始估分 →", tab_game_h:"🎮 阿花日语闯关", tab_game_s:"玩游戏学日语 · 资料包闯关", tab_jlpt_h:"🎯 JLPT 估分", tab_jlpt_s:"N1-N3 · 凭记忆逐题估分"
+  jlpt_h:"🎯 JLPT 估分", jlpt_s:"N1-N3｜考完凭记忆逐题填，马上算出过没过", jlpt_btn:"开始估分 →", tab_game_h:"🎮 阿花日语闯关", tab_game_s:"玩游戏学日语 · 资料包闯关", tab_jlpt_h:"🎯 JLPT 估分", tab_jlpt_s:"N1-N3 · 凭记忆逐题估分", tab_home_h:"🏠 阿花日语主页", tab_home_s:"课程介绍 · 预约试听 · 认识阿花老师"
 },
 en: {
   doc_title:"Hana Nihongo Quest | Hana Nihongo", brand:"Hana Nihongo", brand_sub:"Beginner-friendly · Japanese made simple",
@@ -1997,7 +2009,7 @@ en: {
   n5_card_tt:"Kanji Quiz Challenge · N5", n5_card_ss:"All 102 N5 kanji · 10 questions per level · pick the reading · BOSS exam at the end",
   chnote_line:"📖 Chapter text is in Chinese for now",
   score_my:"My points", board_btn:"🏆 Leaderboard", board_title:"🏆 Leaderboard",
-  jlpt_h:"🎯 JLPT Score Estimator", jlpt_s:"N1–N3 · Fill in each question from memory right after the exam — see instantly if you pass", jlpt_btn:"Estimate my score →", tab_game_h:"🎮 Hana Japanese Quest", tab_game_s:"Learn Japanese by playing · pack levels", tab_jlpt_h:"🎯 JLPT Estimator", tab_jlpt_s:"N1-N3 · estimate from memory"
+  jlpt_h:"🎯 JLPT Score Estimator", jlpt_s:"N1–N3 · Fill in each question from memory right after the exam — see instantly if you pass", jlpt_btn:"Estimate my score →", tab_game_h:"🎮 Hana Japanese Quest", tab_game_s:"Learn Japanese by playing · pack levels", tab_jlpt_h:"🎯 JLPT Estimator", tab_jlpt_s:"N1-N3 · estimate from memory", tab_home_h:"🏠 Hana Nihongo Home", tab_home_s:"Courses · Book a trial · Meet Hana-sensei"
 }};
 var LANG = "zh";
 try{ LANG = localStorage.getItem("hana_lang") === "en" ? "en" : "zh"; }catch(e){}
