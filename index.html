@@ -673,6 +673,20 @@ width:100%; margin-top:14px; border:0; border-radius:12px; padding:13px; cursor:
 background:var(--ink); color:var(--bg); font:inherit; font-weight:900; font-size:15px; min-height:48px;
 }
 #view-jlpt .share-btn:active{ transform:scale(.99);}
+#view-jlpt .trial-cta{
+display:block; margin-top:14px; border-radius:12px; padding:14px 13px; text-align:center; text-decoration:none;
+background:#E60012; color:#fff; font-weight:900; font-size:15px; line-height:1.5; box-shadow:3px 3px 0 #141414;
+}
+#view-jlpt .trial-cta:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 #141414;}
+#view-jlpt .contact-card{
+margin-top:12px; border:2px solid #141414; border-radius:12px; padding:11px 13px; background:var(--surface-2);
+font-size:13.5px; line-height:1.9; color:var(--ink-2);
+}
+#view-jlpt .contact-card .cc-id{
+font:inherit; font-weight:900; color:var(--ink); background:none; border:0; border-bottom:2px dashed var(--teal);
+cursor:pointer; padding:0 2px; min-height:0;
+}
+#view-jlpt .contact-card a{ color:var(--teal); font-weight:800; text-decoration:none;}
 #view-jlpt .copied{ text-align:center; font-size:12.5px; color:var(--teal); font-weight:700; min-height:20px; margin-top:6px;}
 /* ---------- sections below ---------- */
 #view-jlpt .section{ margin-top:44px;}
@@ -929,6 +943,11 @@ box-shadow:3px 3px 0 #191c22;
 <p class="verdict-note" id="verdictNote"></p>
 <div class="sec-bars" id="secBars"></div>
 <div class="advice" id="advice"></div>
+<a class="trial-cta" id="trialCta" href="https://sweetpigywt.github.io/wendyjapanese/booking" target="_blank" rel="noopener" style="display:none"></a>
+<div class="contact-card" id="jlptContact">
+<div><span class="zh">💬 微信（点按复制）：</span><span class="en">💬 WeChat (tap to copy):</span><button type="button" class="cc-id" id="copyWechatJlpt">JP_Teacher_Hana</button></div>
+<div><span class="zh">💚 LINE：</span><span class="en">💚 LINE: </span><a href="https://line.me/ti/p/QQ17Cz-yW_" target="_blank" rel="noopener"><span class="zh">点这里加 LINE →</span><span class="en">Add on LINE →</span></a></div>
+</div>
 <button class="share-btn" id="shareBtn" type="button">
 <span class="zh">📋 复制我的估分结果，去分享</span><span class="en">📋 Copy my result to share</span>
 </button>
@@ -1000,7 +1019,7 @@ box-shadow:3px 3px 0 #191c22;
 <span class="hub-cta">Tap to open →</span>
 </div>
 </a>
-<a class="hub-card" href="https://sweetpigywt.github.io/wendyjapanese/" target="_blank" rel="noopener">
+<a class="hub-card" href="https://sweetpigywt.github.io/wendyjapanese/booking" target="_blank" rel="noopener">
 <div class="zh">
 <span class="hub-kicker">课程 · 老师介绍 · 报名</span>
 <div class="hub-title">阿花日语主页</div>
@@ -1189,12 +1208,14 @@ noteFailSection: function(name){ return "主要问题在「" + name + "」没过
 noteFail: function(gap){ return "预估总分距离合格线还差 " + gap + " 分。先看下面最弱的分项，那就是下一次提分最快的地方。"; },
 adviceEmpty: "先在左边按大問填入你的答对题数，这里会给出针对最弱分项的下一步建议。",
 adviceWeak: function(name, acc){ return "最弱分项：<b>" + name + "</b>（正确率约 " + acc + "%）。下一步：先把这一项的错题按大問归类 —— 是词汇量不够、语法点没吃透，还是时间不够没做完？对症补 2–3 周，比全面重刷提分快得多。想系统补弱项，可以来阿花日语聊聊你的备考计划。"; },
+ctaWeak: function(name){ return "你的【" + name + "】最弱 — 预约一节免费诊断试听课，老师帮你定补强计划 →"; },
+ctaStrong: "各分项比较均衡 — 预约一节免费诊断试听课，老师帮你定下一级冲刺目标 →",
 adviceStrong: "各分项比较均衡，没有明显短板。等成绩期间可以开始接触下一级的内容，或者把这次的错题整理成错题本 —— 通过之后回头看，错题就是最好的复习材料。",
 copied: "已复制 ✓", copy: "复制文案",
 shareText: function(d){
 return "📊 我的 JLPT " + d.level + " 估分结果（" + d.versionName + "）\n预估总分：" + d.total + " / 180（合格线 " + d.pass + " 分）\n" +
 d.sections.map(function(s){ return "· " + s.name + "：" + s.est + "/" + s.max; }).join("\n") +
-"\n判定：" + d.verdict + "\n你也来估一下？用阿花日语的 JLPT 估分小程序，按大問逐项填，N1–N3 都能估。";
+"\n判定：" + d.verdict + "\n你也来估一下？用阿花日语的 JLPT 估分小程序，按大問逐项填，N1–N3 都能估。\n👉 你也来估：https://sweetpigywt.github.io/hana-pack/?tab=jlpt";
 },
 passCardMins: function(lv){
 if (lv === "N4" || lv === "N5") return "分项基准点：语言知识+阅读 38/120 · 听力 19/60";
@@ -1240,12 +1261,14 @@ noteFailSection: function(name){ return "The main issue: \"" + name + "\" is bel
 noteFail: function(gap){ return "Your estimate is " + gap + " points below the pass mark. Look at your weakest section below — that's where the fastest gains are next time."; },
 adviceEmpty: "Fill in your correct answers by question group on the left, and you'll get a next-step suggestion targeting your weakest section here.",
 adviceWeak: function(name, acc){ return "Weakest section: <b>" + name + "</b> (~" + acc + "% accuracy). Next step: sort this section's mistakes by question group — was it vocabulary gaps, grammar you hadn't mastered, or running out of time? Two to three weeks of targeted work beats re-doing everything. Want a plan for it? Come talk to Hana Nihongo about your prep."; },
+ctaWeak: function(name){ return "Your weakest section: " + name + " — book a free diagnostic trial lesson and get a targeted improvement plan \u2192"; },
+ctaStrong: "Balanced across sections — book a free diagnostic trial lesson and plan your next level \u2192",
 adviceStrong: "Your sections are fairly balanced, with no obvious weak spot. While waiting for results, start sampling the next level's material, or turn this test's mistakes into an error notebook — after you pass, those mistakes are your best review material.",
 copied: "Copied ✓", copy: "Copy post",
 shareText: function(d){
 return "📊 My JLPT " + d.level + " score estimate (" + d.versionName + ")\nEstimated total: " + d.total + " / 180 (pass mark: " + d.pass + ")\n" +
 d.sections.map(function(s){ return "· " + s.name + ": " + s.est + "/" + s.max; }).join("\n") +
-"\nVerdict: " + d.verdict + "\nEstimate yours too — Hana Nihongo's JLPT score estimator, filled in by question group, N1–N3 covered.";
+"\nVerdict: " + d.verdict + "\nEstimate yours too — Hana Nihongo's JLPT score estimator, filled in by question group, N1–N3 covered.\n👉 Estimate yours: https://sweetpigywt.github.io/hana-pack/?tab=jlpt";
 },
 passCardMins: function(lv){
 if (lv === "N4" || lv === "N5") return "Section minimums: Lang. Knowledge + Reading 38/120 · Listening 19/60";
@@ -1763,11 +1786,14 @@ groupTotalNodes[gi].innerHTML = viewMode === "sheet" ? t().filledOf(c, tot) : t(
 });
 
 var adv = $("advice");
-if (!hasEst){ adv.innerHTML = scoreSource === "key" ? t().keyAdviceReady : t().keyAdvice; }
+var ctaEl = $("trialCta");
+if (!hasEst){ adv.innerHTML = scoreSource === "key" ? t().keyAdviceReady : t().keyAdvice; if (ctaEl) ctaEl.style.display = "none"; }
 else {
 var weakest = secs.slice().sort(function(a, b){ return a.ratio - b.ratio; })[0];
-if (weakest.ratio >= 0.75 && failedSecs.length === 0) adv.innerHTML = t().adviceStrong;
+var strong = weakest.ratio >= 0.75 && failedSecs.length === 0;
+if (strong) adv.innerHTML = t().adviceStrong;
 else adv.innerHTML = t().adviceWeak(weakest.name, Math.round(weakest.ratio * 100));
+if (ctaEl){ ctaEl.style.display = "block"; ctaEl.textContent = strong ? t().ctaStrong : t().ctaWeak(weakest.name); }
 }
 
 // floating live score badge — mirrors the dial: same `total` computed in this pass
@@ -1815,6 +1841,9 @@ $("scoreFab").addEventListener("click", function(){
 var rc = document.querySelector("#view-jlpt .result-card");
 if (rc) rc.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+
+var cwBtn = $("copyWechatJlpt");
+if (cwBtn) cwBtn.addEventListener("click", function(){ copyText("JP_Teacher_Hana", cwBtn); });
 
 $("shareBtn").addEventListener("click", function(){
 if (!lastResult) return;
