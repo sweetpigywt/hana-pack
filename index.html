@@ -1257,7 +1257,10 @@ en: "POV: you just walked out of the JLPT and you're doing mental math in the ha
 ];
 
 // ---------------- State ----------------
+// Language has ONE source of truth site-wide: the global switch (localStorage "hana_lang").
+// Seed from it so a refresh with EN saved renders this view in English from the start.
 var lang = "zh";
+try{ lang = localStorage.getItem("hana_lang") === "en" ? "en" : "zh"; }catch(e){}
 var level = "N2";
 // 考试版本：2026-07 为现行版（默认选中），2026-12 为预告版（12/8 答案公布后上线）
 var VERSIONS = [
@@ -1801,13 +1804,27 @@ setTimeout(function(){ $("copiedMsg").textContent = ""; }, 2000);
 });
 
 // ---------------- Language ----------------
-function setLang(l){
+// This view follows the site-wide language (the single source of truth):
+// - applyLangHere() is the estimator's own apply path: data-lang drives the static
+//   .zh/.en spans, and renderAll() re-renders every JS-generated string.
+// - The global switch drives us via the document "langchange" event that the main
+//   app's applyLang() dispatches; our own toggle buttons call the global setLang()
+//   so the header, tab cards and game side switch together with us.
+function applyLangHere(l){
 lang = l;
 document.getElementById("view-jlpt").setAttribute("data-lang", l);
 $("langZh").classList.toggle("active", l === "zh");
 $("langEn").classList.toggle("active", l === "en");
 renderAll();
 }
+function requestLang(l){
+if (window.setLang && window.getLang && window.getLang() !== l){ window.setLang(l); } // dispatches langchange -> listener below applies it here
+if (lang !== l) applyLangHere(l); // already-global or global switch unavailable: apply directly
+}
+document.addEventListener("langchange", function(){
+var gl = window.getLang ? window.getLang() : null;
+if (gl && gl !== lang) applyLangHere(gl);
+});
 function syncModeBtns(){
 $("modeSheet").classList.toggle("active", viewMode === "sheet");
 $("modeSelf").classList.toggle("active", viewMode === "self");
@@ -1821,11 +1838,11 @@ $("clearAllBtn").addEventListener("click", function(){
 state[level].forEach(function(s){ s.answers = s.answers.map(function(){ return null; }); });
 renderParts(); compute();
 });
-$("langZh").addEventListener("click", function(){ setLang("zh"); });
-$("langEn").addEventListener("click", function(){ setLang("en"); });
+$("langZh").addEventListener("click", function(){ requestLang("zh"); });
+$("langEn").addEventListener("click", function(){ requestLang("en"); });
 
 function renderAll(){ renderVersions(); renderLevels(); syncModeBtns(); renderParts(); renderPromos(); compute(); }
-renderAll();
+applyLangHere(lang); // initial paint in the persisted site-wide language (also fixes data-lang + toggle state)
 
 })();
 </script>
@@ -2281,8 +2298,8 @@ $("tab-jlpt").addEventListener("click", function(){ window.switchTab("jlpt"); })
   if(/jlpt/.test(q)) window.switchTab("jlpt"); else window.__syncTabs("view-home");
 })();
 </script>
-<script src="game-data.js?v=20261201i"></script>
-<script src="n5-en.js?v=20261201i"></script>
-<script src="game.js?v=20261201i"></script>
+<script src="game-data.js?v=20261201j"></script>
+<script src="n5-en.js?v=20261201j"></script>
+<script src="game.js?v=20261201j"></script>
 </body>
 </html>
