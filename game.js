@@ -4,7 +4,7 @@
    数据：game-data.js (window.GAME_DATA)；音频：audio-kana.js / audio-n5.js
    （window.PACK_AUDIO，text -> data URI，懒加载；缺文件时降级 speechSynthesis）
    英文释义：n5-en.js (window.N5_EN / window.GOJUON_EN)
-   效果音：WebAudio 现场合成（无外部文件）；5 秒答题倒计时（选择题）；
+   效果音：WebAudio 现场合成（无外部文件）；每题 5 秒答题倒计时（选择题 5 秒、配对题每对 5 秒、描红 5 秒；2026-12-05 用户指示统一）；
    双模式：学习（只看学卡）/ 测试（答题计分）；积分 = 各关最佳分之和；
    排行榜走 Supabase RPC（pack_submit_score / pack_leaderboard），缺失时降级本地显示。
    进度/积分：localStorage，与登录密码尾号绑定。
@@ -1146,18 +1146,20 @@ function renderChoice(st){
 function renderMatch(st){
   var body = $("play-body");
   var lefts = shuffle(st.pairs), rights = shuffle(st.pairs);
-  body.innerHTML = '<div class="q-tip">' + esc(st.pairs[0].small ? gt("match_tip_words") : gt("match_tip_kana")) + '</div>' +
+  body.innerHTML = '<div class="qtimer" id="qtimer"><div class="qtimer-track"><i id="qtimer-fill"></i></div><div class="qtimer-num" id="qtimer-num">' + (5 * st.pairs.length) + '</div></div>' +
+    '<div class="q-tip">' + esc(st.pairs[0].small ? gt("match_tip_words") : gt("match_tip_kana")) + '</div>' +
     '<div class="match-wrap"><div class="match-col">' +
     lefts.map(function(p, i){ return '<button class="mbtn' + (p.small ? " small" : "") + '" data-side="l" data-i="' + i + '">' + esc(p.l) + '</button>'; }).join("") +
     '</div><div class="match-col">' +
     rights.map(function(p, i){ return '<button class="mbtn small" data-side="r" data-i="' + i + '">' + esc(p.r) + '</button>'; }).join("") +
     '</div></div><div class="feedback" id="fb"></div>';
+  QT.el = $("qtimer"); QT.fill = $("qtimer-fill"); QT.num = $("qtimer-num");
   // 防试错规则（2026-12-02 用户反馈：旧版选错只是抖一下、左边保持选中，
   // 可以挨个点右边靠排除法试出答案 = 变相泄题）：
   // 1) 每对只有第一次点对才算「首答正确」，计入成绩；试错配上的不算分。
   // 2) 选错立刻取消左边选中，必须重新选左边，不能按住一对挨个试。
   // 3) 同一对错 2 次直接判错锁定（左右两块置灰标红），本步结束时公布正确答案复习。
-  var selL = null, donePairs = 0, firstTry = 0, counted = false;
+  var selL = null, donePairs = 0, firstTry = 0, counted = false, over = false;
   var wrongs = {}, missed = [];
   function keyOf(p){ return p.l + "||" + p.r; }
   function markFail(btn){
@@ -1166,6 +1168,8 @@ function renderMatch(st){
     btn.style.opacity = "0.72"; btn.style.cursor = "default"; btn.style.boxShadow = "none";
   }
   function stepDone(){
+    over = true;
+    qtStop();
     if(!counted){ counted = true; run.matchTotal += st.pairs.length; run.matchFirst += firstTry; }
     var fb = $("fb");
     if(missed.length){
@@ -1181,6 +1185,7 @@ function renderMatch(st){
   }
   Array.prototype.forEach.call(body.querySelectorAll(".mbtn"), function(btn){
     btn.addEventListener("click", function(){
+      if(over) return;
       if(btn.classList.contains("hit") || btn.classList.contains("fail")) return;
       var side = btn.getAttribute("data-side"), idx = parseInt(btn.getAttribute("data-i"), 10);
       if(side === "l"){
@@ -1223,11 +1228,24 @@ function renderMatch(st){
       }
     });
   });
+  // 每题 5 秒（2026-12-05 用户指示统一）：配对题按每对 5 秒计整题时限；
+  // 超时未配完的对子全部记入 missed 复习名单，未完成部分不计首答分。
+  qtStart(5 * st.pairs.length, function(){
+    if(over) return;
+    Array.prototype.forEach.call(body.querySelectorAll('.mbtn[data-side="l"]'), function(b){
+      if(b.classList.contains("hit") || b.classList.contains("fail")) return;
+      var j = parseInt(b.getAttribute("data-i"), 10);
+      missed.push(lefts[j]);
+    });
+    SFX.timeout();
+    stepDone();
+  });
 }
 
 function renderTrace(st){
   var body = $("play-body"), it = st.item;
-  body.innerHTML = '<div class="q-tip">' + esc(gt("trace_tip", {d: it.disp, r: it.romaji})) + '</div>' +
+  body.innerHTML = '<div class="qtimer" id="qtimer"><div class="qtimer-track"><i id="qtimer-fill"></i></div><div class="qtimer-num" id="qtimer-num">5</div></div>' +
+    '<div class="q-tip">' + esc(gt("trace_tip", {d: it.disp, r: it.romaji})) + '</div>' +
     '<div class="trace-box"><div class="ghost">' + esc(it.disp) + '</div><canvas id="trace-cv" width="264" height="264"></canvas></div>' +
     '<div style="display:flex; gap:9px;"><button class="btn ghost" id="btn-trace-clear" style="flex:1;">' + esc(gt("trace_clear")) + '</button>' +
     '<button class="btn" id="btn-trace-done" style="flex:1;">' + esc(gt("trace_done")) + '</button></div>';
@@ -1255,7 +1273,11 @@ function renderTrace(st){
   cv.addEventListener("pointerup", end);
   cv.addEventListener("pointerleave", end);
   $("btn-trace-clear").addEventListener("click", function(){ ctx.clearRect(0, 0, 264, 264); });
-  $("btn-trace-done").addEventListener("click", advance);
+  var traceGone = false;
+  $("btn-trace-done").addEventListener("click", function(){ if(traceGone) return; traceGone = true; advance(); });
+  // 每题 5 秒（2026-12-05 用户指示统一）：描红超时自动进入下一题（描红不计分，无惩罚）。
+  QT.el = $("qtimer"); QT.fill = $("qtimer-fill"); QT.num = $("qtimer-num");
+  qtStart(5, function(){ if(traceGone) return; traceGone = true; SFX.timeout(); advance(); });
 }
 
 function finishLevel(){
