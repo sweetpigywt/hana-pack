@@ -534,14 +534,16 @@ padding:13px 15px; cursor:pointer; font:inherit; color:var(--ink);
 display:flex; flex-direction:column; gap:5px; min-height:64px;
 transition:border-color.15s, background.15s;
 }
-#view-jlpt .version-card.active{ border-color:var(--accent); background:var(--accent-soft);}
+#view-jlpt .version-card.active{ border:2px solid var(--accent-strong); background:var(--accent); box-shadow:0 8px 22px rgba(200,57,31,.38);}
 #view-jlpt .ver-top{ display:flex; align-items:center; gap:9px; flex-wrap:wrap;}
 #view-jlpt .ver-name{ font-family:"Shippori Mincho B1",serif; font-size:19px; font-weight:800; line-height:1.2;}
-#view-jlpt .version-card.active .ver-name{ color:var(--accent);}
+#view-jlpt .version-card.active .ver-name{ color:#fff;}
 #view-jlpt .ver-badge{ font-size:11px; font-weight:900; letter-spacing:.04em; border-radius:999px; padding:2.5px 10px; white-space:nowrap;}
 #view-jlpt .ver-badge.cur{ background:var(--teal-soft); color:var(--teal);}
 #view-jlpt .ver-badge.soon{ background:#d97706; color:#fff;}
 #view-jlpt .ver-sub{ font-size:12.5px; color:var(--ink-2); font-weight:600;}
+#view-jlpt .version-card.active .ver-sub{ color:rgba(255,255,255,.94);}
+#view-jlpt .version-card.active .ver-badge.cur{ background:#ffd34d; color:#141414;}
 #view-jlpt .version-notice{ margin-top:12px; border:1.5px dashed #d97706; background:var(--amber-soft); color:var(--ink-2); border-radius:12px; padding:11px 14px; font-size:13px; line-height:1.65;}
 /* ---------- level tabs ---------- */
 #view-jlpt .level-row{ display:flex; gap:8px; margin:26px 0 18px; flex-wrap:wrap;}
