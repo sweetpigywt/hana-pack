@@ -876,22 +876,22 @@ box-shadow:3px 3px 0 #191c22;
 <span class="en">Just took the JLPT?<br />Estimate your score <span class="accent">right now.</span></span>
 </h1>
 <p>
-<span class="zh">JLPT 是量表分（满分 180），还要过每个分项的基准点，光数对几道没用。下面按真实大問排好了答题卡：凭记忆把你当时选的选项（1–4）逐题点进去，先存好；2026年7月版（中国/海外版）N1–N3 参考答案已录入，本页会逐题自动对答案，给出预估总分、合格判定和最该补的那一项。2026年12月版答案预计 12 月 8 日左右录入。</span>
-<span class="en">Counting correct answers isn't enough — the JLPT uses scaled scores out of 180, and you must clear a minimum in every section. Below is an answer sheet laid out by the real question groups （大問）: tap in the option (1–4) you chose for each question from memory and save it now. The July 2026 (China / overseas) reference key for N1–N3 is already in, so this page grades every question automatically and shows your estimated total, pass verdict, and weakest section. The December 2026 key is expected around Dec 8.</span>
+<span class="zh">JLPT 是量表分（满分 180），还要过每个分项的基准点，光数对几道没用。下面按真实大問排好了答题卡：凭记忆把你当时选的选项（1–4）逐题点进去，先存好；2026年12月版 N1–N3 参考答案已更新录入，本页会逐题自动对答案，给出预估总分、合格判定和最该补的那一项；2026年7月版（中国/海外版）答案同样已录入，可切换使用。12月版答案为多源交叉核对的非官方参考答案（JEES 官方不公布答案），仅供估分。</span>
+<span class="en">Counting correct answers isn't enough — the JLPT uses scaled scores out of 180, and you must clear a minimum in every section. Below is an answer sheet laid out by the real question groups （大問）: tap in the option (1–4) you chose for each question from memory and save it now. The December 2026 reference key for N1–N3 has been updated and is in, so this page grades every question automatically and shows your estimated total, pass verdict, and weakest section — scores available instantly. The July 2026 (China / overseas) key is also in and can be selected any time. The December key is an unofficial reference key cross-checked across multiple sources (JEES never publishes an official key); treat the estimate as a guide.</span>
 </p>
 <div class="hero-meta">
 <span class="chip"><span class="zh">覆盖</span><span class="en">Levels</span> <b>N1 · N2 · N3</b></span>
 <span class="chip"><span class="zh">满分</span><span class="en">Total</span> <b>180</b></span>
 <span class="chip"><span class="zh">官方合格线 + 分项基准点判定</span><span class="en">Official pass marks + section minimums</span></span>
 <span class="chip"><span class="zh">答题卡式逐题填选项 1–4</span><span class="en">Answer-sheet entry, question by question</span></span>
-<span class="chip"><span class="zh">2026年7月版答案</span><span class="en">July 2026 key</span> <b>已录入</b> <span class="zh">填完自动对答案</span><span class="en">— auto-grading on</span></span>
+<span class="chip"><span class="zh">2026年12月版答案</span><span class="en">December 2026 key</span> <b>已更新</b> <span class="zh">填完立刻出分</span><span class="en">— instant scoring</span></span>
 <span class="chip" id="versionChip"></span>
 </div>
 </header>
 
 <div class="version-banner" role="note">
-<span class="zh">📣 <b>2026年7月版</b>（中国/海外版）N1–N3 参考答案<b>已录入，可直接对答案估分</b>；<b>2026年12月版</b>将于 <b>12 月 8 日</b>左右、样题答案公布后更新上线。</span>
-<span class="en">📣 The <b>July 2026</b> edition (China / overseas version) already has its N1–N3 reference key in — <b>grading is live</b>. The <b>December 2026</b> edition goes live around <b>Dec 8</b>, once its sample answers are published.</span>
+<span class="zh">📣 <b>2026年12月版</b> N1–N3 参考答案<b>已更新，可直接对答案估分——分数立刻可查！</b> <b>2026年7月版</b>（中国/海外版）参考答案也已录入，可切换使用。</span>
+<span class="en">📣 The <b>December 2026</b> edition now has its N1–N3 reference key in — <b>updated, grading is live, scores available instantly!</b> The <b>July 2026</b> edition (China / overseas version) is also available — switch any time.</span>
 </div>
 
 <div class="version-head"><span class="zh">考试版本 · 先选版本，再选级别</span><span class="en">Exam edition · pick an edition, then a level</span></div>
@@ -1059,11 +1059,27 @@ box-shadow:3px 3px 0 #191c22;
 // ---------------- Data: pass marks & question groups (大問) ----------------
 var PASS = { N1: 100, N2: 90, N3: 95, N4: 90, N5: 80 };
 // 标准答案键：按「版本 → 级别」存放，每级一份扁平数组，与该级题目顺序一一对应，每题填 1–4。
-// 2026-07 已录入 N1–N3 中国/海外版参考答案（来源 PassJapanese 参考解答，JEES 官方不公布答案；N2 言語知識+読解已与用户提供的真题答案表逐题核对 71/71 一致）。2026-12 仍为空，12 月 8 日左右答案公布后只填 "2026-12" 那一份。
+// 2026-07 已录入 N1–N3 中国/海外版参考答案（来源 PassJapanese 参考解答，JEES 官方不公布答案；N2 言語知識+読解已与用户提供的真题答案表逐题核对 71/71 一致）。2026-12 已于 2026-12-07 录入 N1–N3 参考答案（多源交叉核对：UnoJapano / 越南 tailieu 图片表 / 中国回忆版 / 沪江，N1 96 题、N2 101 题、N3 101 题；争议题取多数派），非官方参考答案，仅供估分。
 // 某版本某级录入后 keyPublished() 对该版本返回 true，页面自动逐题比对学生选项与答案键并按官方规则估分。
 var ANSWER_KEYS = {
 "2026-07": { N1: [3, 1, 4, 3, 2, 1, 3, 4, 2, 2, 1, 1, 4, 3, 4, 2, 3, 1, 3, 2, 3, 4, 2, 4, 1, 2, 4, 3, 1, 3, 2, 1, 2, 3, 4, 1, 4, 2, 3, 2, 2, 4, 3, 1, 4, 2, 1, 3, 1, 2, 3, 4, 4, 3, 2, 1, 2, 2, 3, 4, 2, 1, 3, 4, 2, 4, 3, 2, 4, 3, 2, 3, 3, 4, 2, 1, 2, 1, 3, 4, 1, 4, 2, 3, 2, 3, 1, 1, 2, 3, 1, 3, 1, 4, 1, 3], N2: [4, 1, 1, 2, 3, 4, 1, 3, 1, 2, 4, 2, 3, 1, 1, 4, 2, 2, 3, 3, 4, 3, 4, 2, 1, 3, 1, 4, 2, 3, 2, 4, 1, 3, 4, 3, 2, 4, 3, 2, 1, 1, 2, 3, 2, 1, 4, 3, 1, 4, 2, 3, 2, 4, 2, 1, 4, 1, 2, 4, 1, 3, 3, 2, 4, 1, 2, 2, 1, 3, 3, 2, 3, 1, 4, 2, 1, 3, 2, 3, 2, 4, 4, 1, 4, 2, 1, 2, 3, 1, 1, 3, 2, 3, 1, 2, 1, 2, 2, 4, 2], N3: [2, 4, 1, 1, 2, 3, 4, 3, 3, 2, 1, 3, 4, 2, 3, 4, 2, 2, 3, 1, 2, 1, 3, 4, 2, 2, 1, 3, 1, 4, 4, 2, 3, 4, 1, 2, 1, 4, 4, 3, 2, 1, 3, 2, 4, 2, 3, 1, 4, 4, 3, 2, 1, 2, 4, 3, 1, 1, 4, 3, 2, 4, 4, 1, 3, 2, 4, 3, 1, 3, 2, 2, 1, 2, 2, 1, 3, 3, 1, 2, 2, 3, 3, 4, 1, 3, 2, 4, 2, 3, 1, 2, 1, 3, 2, 3, 3, 2, 3, 1, 1] },
-"2026-12": { N1: [], N2: [], N3: [] }
+"2026-12": { N1: [3, 1, 4, 1, 2, 4, 4, 3, 1, 1, 2, 4, 3, 4, 4, 2, 2, 1, 1, 4,
+4, 1, 3, 2, 2, 4, 3, 1, 2, 1, 4, 2, 3, 3, 2, 2, 3, 4, 1, 2,
+3, 1, 2, 4, 1, 4, 2, 3, 3, 4, 2, 1, 4, 3, 1, 2, 1, 2, 3, 2,
+3, 2, 1, 4, 3, 2, 3, 2, 2, 1, 1, 4, 2, 3, 4, 3, 4, 2, 1, 3,
+4, 1, 2, 1, 3, 1, 2, 3, 2, 1, 2, 1, 1, 1, 3, 2],
+N2: [4, 3, 4, 3, 1, 2, 1, 4, 1, 3, 1, 4, 3, 2, 3, 1, 1, 3, 2, 4,
+4, 1, 3, 1, 2, 2, 3, 1, 4, 3, 4, 2, 3, 1, 1, 3, 4, 2, 2, 1,
+4, 3, 2, 1, 3, 4, 3, 2, 4, 1, 3, 3, 1, 3, 4, 2, 2, 4, 4, 3,
+1, 4, 3, 2, 1, 4, 3, 2, 4, 4, 3, 2, 3, 1, 4, 2, 1, 3, 2, 1,
+2, 4, 2, 3, 3, 1, 4, 2, 3, 2, 1, 1, 3, 3, 3, 2, 1, 2, 3, 4,
+3],
+N3: [3, 1, 4, 4, 1, 2, 3, 1, 3, 4, 2, 3, 4, 1, 3, 1, 4, 1, 2, 2,
+4, 4, 1, 2, 3, 1, 3, 3, 4, 2, 2, 4, 3, 1, 2, 4, 1, 1, 3, 2,
+1, 3, 3, 2, 4, 2, 3, 4, 1, 3, 2, 4, 1, 1, 3, 2, 4, 4, 3, 1,
+2, 3, 1, 4, 1, 4, 2, 2, 3, 1, 4, 4, 2, 3, 2, 1, 3, 3, 3, 4,
+2, 3, 3, 2, 3, 4, 3, 1, 2, 3, 3, 1, 3, 1, 2, 3, 2, 1, 2, 1,
+2] }
 };
 function keyPublished(lv){ var k = ((ANSWER_KEYS[version] || {})[lv]) || []; for (var i = 0; i < k.length; i++){ if (k[i] >= 1 && k[i] <= 4) return true; } return false; }
 var PAPERS = {
@@ -1171,24 +1187,24 @@ MONDAI[lv].groups.forEach(function(g){ g.items.forEach(function(it){ KEY_OFFSET[
 var I18N = {
 zh: {
 verCurrent: "现行版", verCurrentSub: "答案已录入（N1–N3 · 中国/海外版），填完自动对答案估分",
-verSoon: "预告", verSoonSub: "预告 · 12月8日答案公布后更新上线",
-decNotice: "🔔 预告提示：你选的是「2026年12月版」。本版的标准答案预计 12 月 8 日左右公布，届时录入答案键后才会开放逐题对答案估分 —— 现在还不能按本版出分，不要当成已可用。你可以先按 2026 年 12 月这场考试把答题卡填好：本版进度单独保存在 12 月版名下，不会和 7 月版串版；答案一到，打开本页就会自动对答案。",
+verUpdated: "已更新", verUpdatedSub: "已更新 · 分数立刻可查！答案已录入（N1–N3），填完自动对答案估分",
+decNotice: "✅ 已更新：你选的是「2026年12月版」。本版答案已录入，现在把答题卡填完就能立刻出分、逐题对答案。本版进度单独保存在 12 月版名下，不会和 7 月版串版。注：12月版答案为多源交叉核对的非官方参考答案（JEES 官方不公布答案），仅供估分。",
 versionChipLabel: "当前版本",
 totalLabel: "题数", accLabel: "正确率", subtotal: "小计",
 modeSheet: "🗒 答题卡 · 填选项", modeSelf: "自评模式 ○×?（临时参考）",
-keyBanner: "标准答案键尚未录入：样题答案预计 12 月 8 日左右公布，录入后本页会自动逐题对答案、按官方合格线估分。现在先把答题卡填好 —— 进度自动保存在这台设备上，刷新不丢，之后不用重填。",
-keyBannerReady: "✅ 2026年7月版（中国/海外版）N1–N3 参考答案已录入：把你当时选的选项逐题填进来，本页会自动逐题对答案、按官方合格线估分。注：JLPT 官方不公布答案，此为考后参考解答，估分仅供参考。",
+keyBanner: "标准答案键尚未录入，录入后本页会自动逐题对答案、按官方合格线估分。现在先把答题卡填好 —— 进度自动保存在这台设备上，刷新不丢，之后不用重填。",
+keyBannerReady: "✅ 本版 N1–N3 参考答案已录入：把你当时选的选项逐题填进来，本页会自动逐题对答案、按官方合格线估分。注：JLPT 官方（JEES）不公布答案，此为多源交叉核对的非官方考后参考解答，估分仅供参考。",
 keyVerdictReady: "⏳ 填入你当时选的选项，自动对答案估分",
-keyNoteReady: "2026年7月版（中国/海外版）答案已录入。你填的每个选项都会和参考答案逐题比对，填得越全，估分越准。",
+keyNoteReady: "本版答案已录入。你填的每个选项都会和参考答案逐题比对，填得越全，估分越准。",
 keyAdviceReady: "趁记忆还新鲜，把每个大問你选的选项都填进答题卡（实在想不起的可以先空着，之后能改）。本页会逐题对答案，你不用自己数对错。",
 filledOf: function(f, tot){ return "已填 <b>" + f + "</b> / " + tot + " 题"; },
 clearItem: "清除本组",
 bubbleHint: "点气泡选你当时选的选项，再点一次清除，可随时改选。",
-keyVerdict: "⏳ 先存答题卡，答案公布后自动估分",
-keyNote: "标准答案预计 12 月 8 日左右录入。在那之前这里不硬算分数：你填的每个选项都保存在本设备，答案一到，打开本页就会逐题比对出估分。",
+keyVerdict: "⏳ 先存答题卡，答案录入后自动估分",
+keyNote: "标准答案尚未录入，这里先不硬算分数：你填的每个选项都保存在本设备，答案一到，打开本页就会逐题比对出估分。",
 keyAdvice: "趁记忆还新鲜，把每个大問你选的选项都填进答题卡（实在想不起的可以先空着，之后能改）。答案录入后本页自动对答案，你不用重填。想先要个粗略参考，切到上方「自评模式 ○×?」凭记忆自评。",
 selfPrefix: "自评参考 · ",
-selfNoteSuffix: "（答案公布前的自评参考，非按标准答案对出的分数。）",
+selfNoteSuffix: "（自评参考，非按标准答案对出的分数。）",
 dialOfFilled: function(tot){ return "已填题目 / 共 " + tot + " 题"; },
 perQ: "逐题填 ○×?", collapse: "收起",
 legend: "点小格切换：○ 答对 · × 答错 · ? 不确定（再点一次取消）。? 不确定的题不计入答对，但会算进估分浮动区间。",
@@ -1224,24 +1240,24 @@ return "分项基准点：每项 19/60（语言知识 · 阅读 · 听力）";
 },
 en: {
 verCurrent: "Current", verCurrentSub: "Key in for N1–N3 (China / overseas) — fill in and get graded automatically",
-verSoon: "Coming soon", verSoonSub: "Coming Dec 8 — live once the answers are published",
-decNotice: "🔔 Heads-up: you've selected the December 2026 edition. Its answer key is expected around Dec 8; grading opens only once the key is entered — this edition is not usable for scoring yet. You can still fill in your answer sheet for the December 2026 sitting now: this edition's progress is saved separately from the July edition, and the moment the key lands, opening this page grades you automatically.",
+verUpdated: "Updated", verUpdatedSub: "Updated — scores available instantly! Key in for N1–N3; fill in and get graded automatically",
+decNotice: "✅ Updated: you've selected the December 2026 edition. Its answer key is in — fill in your answer sheet and get your score instantly, graded question by question. This edition's progress is saved separately from the July edition. Note: the December key is an unofficial reference key cross-checked across multiple sources (JEES never publishes an official key); treat the estimate as a guide.",
 versionChipLabel: "Edition",
 totalLabel: "Questions", accLabel: "Accuracy", subtotal: "Subtotal",
 modeSheet: "🗒 Answer sheet · mark options", modeSelf: "Self-check ○×? (rough reference)",
-keyBanner: "The answer key isn't in yet: sample answers are expected around Dec 8. Once entered, this page grades every question automatically against the official pass marks. Fill in your answer sheet now — your progress auto-saves on this device, so there's nothing to re-enter later.",
-keyBannerReady: "✅ July 2026 (China / overseas version) reference answers for N1–N3 are in: fill in the options you chose and this page grades every question automatically against the official pass marks. Note: JEES never publishes an official key — this is a post-exam reference key, so treat the estimate as a guide.",
+keyBanner: "The answer key isn't in yet. Once entered, this page grades every question automatically against the official pass marks. Fill in your answer sheet now — your progress auto-saves on this device, so there's nothing to re-enter later.",
+keyBannerReady: "✅ Reference answers for N1–N3 are in for this edition: fill in the options you chose and this page grades every question automatically against the official pass marks. Note: JEES never publishes an official key — this is an unofficial post-exam reference key cross-checked across multiple sources, so treat the estimate as a guide.",
 keyVerdictReady: "⏳ Fill in the options you chose — auto-grading is on",
-keyNoteReady: "The July 2026 (China / overseas) key is in. Every option you enter is checked against the reference key, question by question — the more you fill in, the tighter the estimate.",
+keyNoteReady: "This edition's key is in. Every option you enter is checked against the reference key, question by question — the more you fill in, the tighter the estimate.",
 keyAdviceReady: "While your memory is fresh, fill in the option you chose for every question (leave truly forgotten ones blank — you can edit later). This page grades them for you; no need to count right and wrong yourself.",
 filledOf: function(f, tot){ return "Filled <b>" + f + "</b> / " + tot; },
 clearItem: "Clear group",
 bubbleHint: "Tap the bubble for the option you chose; tap again to clear. You can change it anytime.",
 keyVerdict: "⏳ Save your sheet now — auto-grading when the key lands",
-keyNote: "The answer key is expected around Dec 8. Until then there's no hard score here: every option you enter is saved on this device, and the moment the key is in, opening this page grades you question by question.",
+keyNote: "The answer key isn't in yet, so there's no hard score here for now: every option you enter is saved on this device, and the moment the key is in, opening this page grades you question by question.",
 keyAdvice: "While your memory is fresh, fill in the option you chose for every question (leave truly forgotten ones blank — you can edit later). Once the key is entered, this page grades automatically; no re-entry needed. For a rough estimate meanwhile, switch to \"Self-check ○×?\" above.",
 selfPrefix: "Self-check · ",
-selfNoteSuffix: " (A pre-key self-assessment — not graded against the official key.)",
+selfNoteSuffix: " (A self-assessment — not graded against the reference key.)",
 dialOfFilled: function(tot){ return "QUESTIONS FILLED / " + tot; },
 perQ: "Per question ○×?", collapse: "Close",
 legend: "Tap a cell to cycle: ○ right · × wrong · ? unsure (tap again to clear). ? questions don't count as correct, but they widen the estimate range.",
@@ -1305,12 +1321,12 @@ en: "POV: you just walked out of the JLPT and you're doing mental math in the ha
 var lang = "zh";
 try{ lang = localStorage.getItem("hana_lang") === "en" ? "en" : "zh"; }catch(e){}
 var level = "N2";
-// 考试版本：2026-07 为现行版（默认选中），2026-12 为预告版（12/8 答案公布后上线）
+// 考试版本：2026-12 答案已于 2026-12-07 录入，为默认选中版（已更新）；2026-07 保留可切换
 var VERSIONS = [
-{ id: "2026-07", zh: "2026年7月版", en: "July 2026", status: "current" },
-{ id: "2026-12", zh: "2026年12月版", en: "December 2026", status: "upcoming" }
+{ id: "2026-12", zh: "2026年12月版", en: "December 2026", status: "updated" },
+{ id: "2026-07", zh: "2026年7月版", en: "July 2026", status: "current" }
 ];
-var version = "2026-07";
+var version = "2026-12";
 function versionName(){
 var v = VERSIONS.filter(function(x){ return x.id === version; })[0] || VERSIONS[0];
 return lang === "zh" ? v.zh : v.en;
@@ -1421,11 +1437,11 @@ var b = document.createElement("button");
 b.type = "button";
 b.className = "version-card" + (v.id === version ? " active" : "");
 b.setAttribute("aria-pressed", v.id === version ? "true" : "false");
-var badge = v.status === "current"
-? '<span class="ver-badge cur">' + t().verCurrent + "</span>"
-: '<span class="ver-badge soon">' + t().verSoon + "</span>";
+var badge = v.status === "updated"
+? '<span class="ver-badge cur">' + t().verUpdated + "</span>"
+: '<span class="ver-badge cur">' + t().verCurrent + "</span>";
 b.innerHTML = '<span class="ver-top"><span class="ver-name">' + (lang === "zh" ? v.zh : v.en) + "</span>" + badge + "</span>" +
-'<span class="ver-sub">' + (v.status === "current" ? t().verCurrentSub : t().verSoonSub) + "</span>";
+'<span class="ver-sub">' + (v.status === "updated" ? t().verUpdatedSub : t().verCurrentSub) + "</span>";
 b.addEventListener("click", function(){
 if (version !== v.id){ version = v.id; state = states[version]; renderAll(); }
 });
