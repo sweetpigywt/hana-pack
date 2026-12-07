@@ -1091,7 +1091,7 @@ B: [ { zh: "第一卷 · 文字词汇", en: "Paper 1 · Vocabulary" },
      { zh: "第二卷 · 语法＋阅读", en: "Paper 2 · Grammar + Reading" },
      { zh: "第三卷 · 听力", en: "Paper 3 · Listening" } ]
 };
-function IT(jp, zh, en, n){ return { jp: jp, zh: zh, en: en, n: n };}
+function IT(jp, zh, en, n, opts){ return { jp: jp, zh: zh, en: en, n: n, opts: opts || 4 };}
 function GR(jp, zh, en, paper, bucket, items){ return { jp: jp, zh: zh, en: en, paper: paper, bucket: bucket, items: items };}
 var G_VOCAB = ["言語知識（文字・語彙）", "语言知识 · 文字词汇", "Language Knowledge — Vocabulary"];
 var G_GRAM = ["言語知識（文法）", "语言知识 · 语法", "Language Knowledge — Grammar"];
@@ -1119,7 +1119,7 @@ GR(G_LIST[0], G_LIST[1], G_LIST[2], 1, "listening", [
 IT("課題理解", "课题理解", "Task-based listening", 5),
 IT("ポイント理解", "要点理解", "Key points", 6),
 IT("概要理解", "概要理解", "Main idea / overview", 5),
-IT("即時応答", "即时应答", "Quick responses", 11),
+IT("即時応答", "即时应答", "Quick responses", 11, 3),
 IT("統合理解", "综合理解", "Integrated listening", 3) ])
 ]},
 N2: { papers: "A", groups: [
@@ -1144,7 +1144,7 @@ GR(G_LIST[0], G_LIST[1], G_LIST[2], 1, "listening", [
 IT("課題理解", "课题理解", "Task-based listening", 5),
 IT("ポイント理解", "要点理解", "Key points", 6),
 IT("概要理解", "概要理解", "Main idea / overview", 5),
-IT("即時応答", "即时应答", "Quick responses", 11),
+IT("即時応答", "即时应答", "Quick responses", 11, 3),
 IT("統合理解", "综合理解", "Integrated listening", 3) ])
 ]},
 N3: { papers: "B", groups: [
@@ -1167,8 +1167,8 @@ GR(G_LIST[0], G_LIST[1], G_LIST[2], 2, "listening", [
 IT("課題理解", "课题理解", "Task-based listening", 6),
 IT("ポイント理解", "要点理解", "Key points", 6),
 IT("概要理解", "概要理解", "Main idea / overview", 3),
-IT("発話表現", "发言表达", "Spoken expressions", 4),
-IT("即時応答", "即时应答", "Quick responses", 9) ])
+IT("発話表現", "发言表达", "Spoken expressions", 4, 3),
+IT("即時応答", "即时应答", "Quick responses", 9, 3) ])
 ]}
 };
 // Flattened item index per level (parallel to state arrays)
@@ -1176,7 +1176,7 @@ var FLAT = {};
 Object.keys(MONDAI).forEach(function(lv){
 FLAT[lv] = [];
 MONDAI[lv].groups.forEach(function(g, gi){
-g.items.forEach(function(it){ FLAT[lv].push({ gi: gi, bucket: g.bucket, jp: it.jp, zh: it.zh, en: it.en }); });
+g.items.forEach(function(it){ FLAT[lv].push({ gi: gi, bucket: g.bucket, jp: it.jp, zh: it.zh, en: it.en, opts: it.opts || 4 }); });
 });
 });
 
@@ -1393,7 +1393,7 @@ var s = target[lv][i];
 if (!s || !sv) return;
 if (sv.total >= 1 && sv.total <= 99) s.total = sv.total;
 s.answers = [];
-for (var j = 0; j < s.total; j++){ var a = Array.isArray(sv.answers) ? sv.answers[j] : null; s.answers.push(a >= 1 && a <= 4 ? a : null); }
+for (var j = 0; j < s.total; j++){ var a = Array.isArray(sv.answers) ? sv.answers[j] : null; s.answers.push(a >= 1 && a <= (((FLAT[lv] || [])[i] || {}).opts || 4) ? a : null); }
 if (typeof sv.correct === "number") s.correct = Math.max(0, Math.min(s.total, sv.correct));
 s.marks = [];
 for (var m = 0; m < s.total; m++){ var mv = Array.isArray(sv.marks) ? sv.marks[m] : null; s.marks.push(mv === "o" || mv === "x" || mv === "q" ? mv : null); }
@@ -1629,7 +1629,7 @@ for (var i = 0; i < s.total; i++){
 var row = document.createElement("div"); row.className = "qrow";
 var num = document.createElement("span"); num.className = "qnum"; num.textContent = i + 1;
 row.appendChild(num);
-for (var v = 1; v <= 4; v++){
+for (var v = 1; v <= (it.opts || 4); v++){
 (function(v){
 var b = document.createElement("button");
 b.type = "button"; b.className = "bubble"; b.textContent = v;
